@@ -1,0 +1,25 @@
+{
+  "name": "ui-canvas-skill",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An agent skill that hands the user a draggable wireframe canvas before any system-UI code gets written.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node tests/lint.mjs && node tests/run.mjs",
+    "test:lint": "node tests/lint.mjs",
+    "test:browser": "node tests/run.mjs",
+    "canvas": "node scripts/make-canvas.mjs"
+  },
+  "keywords": [
+    "agent-skill",
+    "wireframe",
+    "ui",
+    "design-contract"
+  ],
+  "dependencies": {},
+  "devDependencies": {}
+}

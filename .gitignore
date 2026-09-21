@@ -1,0 +1,14 @@
+# generated canvases and seeds from local use
+ui-canvas.html
+*.seed.json
+
+# node
+node_modules/
+npm-debug.log*
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "Clinic Flow",
+    "device": "desktop",
+    "lang": "en",
+    "userNotes": "Two things this wireframe assumes and cannot decide for the clinic. (1) This system owns today's appointment schedule — if the schedule stays in the paper book, the Front Desk table has nothing to show and the 'Still expected' tile disappears. (2) The manager's glance shows counts only, never patient names. Both are vetoable; everything else in the wireframe is a proposal too."
+  },
+  "screens": [
+    {
+      "id": "s1",
+      "name": "Front Desk — Arrivals",
+      "device": "desktop",
+      "note": "Dana sits here from 07:45 until the last patient leaves. One screen answers three questions: who is here, who is late, and who still needs vitals.",
+      "blocks": [
+        {
+          "type": "navbar",
+          "label": "App bar",
+          "x": 0, "y": 0, "w": 12, "h": 2,
+          "note": "Clinic name, today's date, the destinations this role may open, signed-in user, and a connection badge. Same bar on all five screens, role-scoped."
+        },
+        {
+          "type": "heading",
+          "label": "Arrivals — Wed 12 Jun",
+          "x": 0, "y": 2, "w": 6, "h": 1,
+          "note": "Sub-line: 34 booked · 21 checked in · 6 still expected. Today is the only day this screen ever shows."
+        },
+        {
+          "type": "button",
+          "label": "Add walk-in",
+          "x": 6, "y": 2, "w": 3, "h": 1,
+          "note": "The front desk's primary action. Opens the walk-in drawer over the table; a walk-in is registered and checked in in one pass."
+        },
+        {
+          "type": "kpi",
+          "label": "Waiting room",
+          "x": 0, "y": 3, "w": 3, "h": 3,
+          "note": "Patients checked in and not yet called in. Clicking filters the table below."
+        },
+        {
+          "type": "kpi",
+          "label": "Awaiting vitals",
+          "x": 3, "y": 3, "w": 3, "h": 3,
+          "note": "Checked in with no vitals recorded. Amber once anyone has waited past 15 minutes."
+        },
+        {
+          "type": "kpi",
+          "label": "Still expected",
+          "x": 6, "y": 3, "w": 3, "h": 3,
+          "note": "Booked and not yet arrived. Counts down through the morning; anything left after 12:00 is a phone call."
+        },
+        {
+          "type": "kpi",
+          "label": "Waiting over 20 min",
+          "x": 9, "y": 3, "w": 3, "h": 3,
+          "note": "Dana's chase list, not a manager metric — this is the number she acts on."
+        },
+        {
+          "type": "tabs",
+          "label": "Arrival status filter",
+          "x": 0, "y": 6, "w": 12, "h": 1,
+          "note": "All / Expected / Checked in / Waiting for vitals / With doctor / Done. Defaults to All. Tab counts and status chips read the same state machine."
+        },
+        {
+          "type": "table",
+          "label": "Today's patients",
+          "x": 0, "y": 7, "w": 12, "h": 10,
+          "note": "Columns: time, patient, doctor, reason, status chip, waiting timer, row action. Sorted by appointment time ascending, so a new arrival never reorders the list under the cursor. The waiting timer is server-computed and starts at check-in, not at the appointment time. Status is carried by a labelled chip, never by colour alone."
+        },
+        {
+          "type": "modal",
+          "label": "Walk-in check-in",
+          "x": 3, "y": 8, "w": 6, "h": 8,
+          "note": "Drawer over the table. Name, date of birth, phone, doctor (defaults to the shortest queue), reason, then 'Check in'. Matches an existing patient by phone; otherwise it creates one. Delete this block if the clinic takes no walk-ins."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Nurse — Vitals Round",
+      "device": "tablet",
+      "note": "Ana and Priya walk the waiting room with a tablet each, standing, one-handed. This is the whole round: who still needs vitals, longest wait first.",
+      "blocks": [
+        {
+          "type": "navbar",
+          "label": "Round bar",
+          "x": 0, "y": 0, "w": 8, "h": 1,
+          "note": "'Vitals round', the signed-in nurse's name, and the sync badge (offline / 2 waiting to send). The badge is permanently visible, not only when something is wrong."
+        },
+        {
+          "type": "heading",
+          "label": "4 waiting for vitals",
+          "x": 0, "y": 1, "w": 8, "h": 1,
+          "note": "The number is the screen's entire reason to exist; it is the largest text on the tablet."
+        },
+        {
+          "type": "kpi",
+          "label": "Oldest wait",
+          "x": 0, "y": 2, "w": 4, "h": 3,
+          "note": "Minutes since check-in for the longest-waiting patient. Amber at 20, red at 35."
+        },
+        {
+          "type": "kpi",
+          "label": "Recorded today",
+          "x": 4, "y": 2, "w": 4, "h": 3,
+          "note": "Both nurses combined, with this nurse's own subtotal underneath."
+        },
+        {
+          "type": "tabs",
+          "label": "Round filter",
+          "x": 0, "y": 5, "w": 8, "h": 1,
+          "note": "Waiting (4) / Mine (2) / Done today (11). Switches to Mine by default once the nurse has claimed anyone."
+        },
+        {
+          "type": "list",
+          "label": "Patients waiting for vitals",
+          "x": 0, "y": 6, "w": 8, "h": 10,
+          "note": "One card per patient: room, name, age, checked in at, waiting minutes, doctor, and a 'claimed by' tag. Longest wait first, but the order freezes while a finger is on the screen and re-sorts only after three idle seconds — a list that reorders under a tapping thumb causes wrong-patient entries. 64px rows. Tapping a card opens Record Vitals for that patient."
+        },
+        {
+          "type": "button",
+          "label": "Enter vitals",
+          "x": 0, "y": 16, "w": 8, "h": 2,
+          "note": "Greyed out until a card is selected. Bottom of the screen, thumb-reachable, and the keyboard-accessible path to the same action as tapping a card."
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Nurse — Record Vitals",
+      "device": "tablet",
+      "note": "The riskiest data entry in the clinic: a wrong number here becomes a wrong decision at the bedside. Identity stays on screen, the previous reading sits beside every field, and the screen has to survive losing wifi mid-entry.",
+      "blocks": [
+        {
+          "type": "navbar",
+          "label": "Record bar",
+          "x": 0, "y": 0, "w": 8, "h": 1,
+          "note": "'← Round' left, patient name and room in the middle, sync badge right. Never scrolls away."
+        },
+        {
+          "type": "card",
+          "label": "Patient identity band",
+          "x": 0, "y": 1, "w": 8, "h": 2,
+          "note": "Name, date of birth, MRN, room, doctor, allergies. Sticky while the form scrolls. Allergies always render, in the danger colour, including the words 'No known allergies' when there are none."
+        },
+        {
+          "type": "form",
+          "label": "Vitals",
+          "x": 0, "y": 3, "w": 8, "h": 8,
+          "note": "Temperature, blood pressure (systolic/diastolic), pulse, respiratory rate, SpO2, weight, height, pain score 0–10, and a short note for the doctor. Two columns on tablet. Numeric keypad. The previous reading sits under each field as grey ghost text with its date, so the nurse sees the trend while typing."
+        },
+        {
+          "type": "list",
+          "label": "Previous readings",
+          "x": 0, "y": 11, "w": 8, "h": 4,
+          "note": "Last three visits, newest first, one line each: date, readings, who recorded them. Read-only, and enough to spot a trend without opening the patient record."
+        },
+        {
+          "type": "button",
+          "label": "Save & next patient",
+          "x": 0, "y": 15, "w": 5, "h": 2,
+          "note": "Main action. Disabled until temperature, blood pressure, pulse and SpO2 are filled. Saves, then goes straight to the next patient waiting for vitals; if nobody is waiting, back to the round list."
+        },
+        {
+          "type": "button",
+          "label": "Flag for doctor",
+          "x": 5, "y": 15, "w": 3, "h": 2,
+          "note": "Secondary. Sends the doctor an alert carrying the specific out-of-range reading. Does not save the form on its own, and stays disabled while everything is in range."
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Doctor — My Queue",
+      "device": "desktop",
+      "note": "Dr. Okafor keeps this open on the consulting-room desktop all day, and on the same laptop when moving between rooms. The visit happens in the room with the patient: this screen is context and queue control, not documentation.",
+      "blocks": [
+        {
+          "type": "navbar",
+          "label": "App bar",
+          "x": 0, "y": 0, "w": 12, "h": 2,
+          "note": "Same bar. A doctor only ever sees their own queue, and the nav counts never include another doctor's patients."
+        },
+        {
+          "type": "heading",
+          "label": "My queue",
+          "x": 0, "y": 2, "w": 8, "h": 1,
+          "note": "Sub-line: 4 waiting · 1 in room · running about 12 minutes behind. The 'behind' figure compares actual start times against booked times."
+        },
+        {
+          "type": "button",
+          "label": "Call next patient",
+          "x": 8, "y": 2, "w": 4, "h": 1,
+          "note": "Moves the longest-waiting patient who has vitals into 'in room' and shows their name in a toast, so the doctor can call them out loud. Blocked with a stated reason when the next patient has no vitals recorded."
+        },
+        {
+          "type": "list",
+          "label": "My queue",
+          "x": 0, "y": 3, "w": 4, "h": 13,
+          "note": "Fixed order: in room, then waiting with vitals, then waiting without vitals, then completed. Each row shows name, room, waited, and a vitals-pending marker. Selecting a row fills the two panels beside it and does not navigate away."
+        },
+        {
+          "type": "card",
+          "label": "Vitals today",
+          "x": 4, "y": 3, "w": 4, "h": 6,
+          "note": "Read-only twin of the nurse's form: same fields in the same order, with the time and the name of whoever recorded them, out-of-range values marked. With no vitals yet it says so and offers 'Ask the nurse' rather than showing empty fields."
+        },
+        {
+          "type": "card",
+          "label": "Visit & history",
+          "x": 8, "y": 3, "w": 4, "h": 6,
+          "note": "Reason for the visit, appointment type, the front desk's note, and the previous visit's summary. Read-only."
+        },
+        {
+          "type": "log",
+          "label": "Patient timeline",
+          "x": 4, "y": 9, "w": 4, "h": 7,
+          "note": "Today's events for the selected patient only: checked in 09:02 by Dana, vitals 09:14 by Ana, in room 09:20. Newest first. This is the shared audit trail, not a doctor-specific log."
+        },
+        {
+          "type": "form",
+          "label": "Note & disposition",
+          "x": 8, "y": 9, "w": 4, "h": 5,
+          "note": "Two lines of free text plus a disposition (Done / Needs follow-up / Referred). Deliberately not a clinical record: delete this block if notes stay on paper or in another system."
+        },
+        {
+          "type": "button",
+          "label": "Mark visit complete",
+          "x": 8, "y": 14, "w": 4, "h": 2,
+          "note": "Ends the visit for the selected patient and removes them from the queue. No confirmation dialog; an Undo sits in the toast for ten seconds."
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Manager — Today",
+      "device": "mobile",
+      "note": "The manager glances at this on a phone, standing in the corridor, two or three times a day. Read-only, no names, no actions. If answering 'how is the day going' needs a tap, the screen has failed.",
+      "blocks": [
+        {
+          "type": "navbar",
+          "label": "Today bar",
+          "x": 0, "y": 0, "w": 4, "h": 1,
+          "note": "Clinic name, 'Today', and 'updated 09:41'. The freshness timestamp is always visible — a glance screen has to say how old it is."
+        },
+        {
+          "type": "kpi",
+          "label": "Seen / booked",
+          "x": 0, "y": 1, "w": 2, "h": 3,
+          "note": "21 of 34 as one fraction, with a thin progress bar. The headline number."
+        },
+        {
+          "type": "kpi",
+          "label": "Waiting now",
+          "x": 2, "y": 1, "w": 2, "h": 3,
+          "note": "5 waiting, longest 22 minutes. Amber once the longest wait passes 30 minutes."
+        },
+        {
+          "type": "kpi",
+          "label": "Behind schedule",
+          "x": 0, "y": 4, "w": 4, "h": 3,
+          "note": "One line: 'The day is 12 minutes behind'. Averaged across the three doctors; no per-doctor detail at this size."
+        },
+        {
+          "type": "chart",
+          "label": "Seen per hour vs booked",
+          "x": 0, "y": 7, "w": 4, "h": 6,
+          "note": "Bars for patients seen each hour with the booked curve behind them, 08:00 to now. The only chart on the screen, and the only thing that answers 'catching up or falling further behind'."
+        },
+        {
+          "type": "list",
+          "label": "By doctor",
+          "x": 0, "y": 13, "w": 4, "h": 7,
+          "note": "Three rows, one per doctor: initials, seen / waiting / minutes behind. No patient names anywhere on this screen — if the manager needs a name they ask the front desk."
+        }
+      ]
+    }
+  ]
+}

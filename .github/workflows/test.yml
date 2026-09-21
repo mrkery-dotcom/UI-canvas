@@ -1,0 +1,31 @@
+name: test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # No install step: the repo declares no dependencies, so `npm ci` would be
+      # noise. If this ever fails with a missing module, something got added by
+      # accident — tests/lint.mjs asserts the dependency lists stay empty.
+
+      - name: Repo hygiene
+        run: node tests/lint.mjs
+
+      - name: Canvas behaviour (headless Chromium)
+        run: node tests/run.mjs
+
+      # Ubuntu runners ship Chrome at /usr/bin/google-chrome, which is the first
+      # path tests/lib/browser.mjs tries on Linux. If the browser is ever missing,
+      # the runner exits 2 with an explicit message rather than a confusing failure.

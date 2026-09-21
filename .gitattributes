@@ -1,0 +1,10 @@
+# Keep line endings LF in the repository regardless of the contributor's platform.
+# Without this, a Windows checkout rewrites every file with CRLF and the next diff
+# shows the whole file as changed.
+* text=auto eol=lf
+
+# Generated canvases and seeds produced during local use
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary

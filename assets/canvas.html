@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI Canvas</title>
+<style>
+:root{
+  --bg:#eef2f7; --panel:#fff; --line:#e3e9f0; --line2:#c8d3e0;
+  --ink:#0f172a; --ink2:#4a5a70; --ink3:#93a2b5;
+  --accent:#2563eb; --accent-soft:#dbeafe; --warn:#e08c1a;
+  --gridline:rgba(110,135,165,.50); --gridline2:rgba(110,135,165,.26);
+  --rowH:32px; --gap:6px; --colW:80px; --rows:24;
+  --r:8px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.45 ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line2);
+  border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{background:#f6f9fd;border-color:#a9b8ca}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#1d4fd7}
+button.ghost{background:transparent;border-color:transparent;color:var(--ink2)}
+button.ghost:hover{background:#e6ecf4}
+input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line2);
+  border-radius:6px;padding:5px 8px;width:100%}
+input:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.02em;margin-right:4px;white-space:nowrap}
+.brand small{font-weight:400;color:var(--ink3);margin-left:6px;font-size:11px}
+.tabs{display:flex;gap:4px;align-items:center;overflow-x:auto;max-width:44vw;padding:2px}
+.tab{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line2);
+  border-radius:6px;background:#f8fafc;cursor:pointer;white-space:nowrap;font-size:12px}
+.tab.on{background:var(--accent-soft);border-color:var(--accent);color:#123a91;font-weight:600}
+.tab .x{color:var(--ink3);font-size:14px;line-height:1}
+.tab .x:hover{color:#c0392b}
+.spacer{flex:1 1 auto}
+.seg{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 9px;background:var(--panel);font-size:12px}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:var(--accent-soft);color:#123a91;font-weight:600}
+
+/* ---------- main ---------- */
+main{flex:1 1 auto;display:flex;min-height:0}
+.palette{width:186px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;padding:10px}
+.pgroup{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.08em;
+  margin:12px 4px 6px;text-transform:uppercase}
+.pgroup:first-child{margin-top:2px}
+.pitem{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;
+  border:1px dashed var(--line2);border-radius:6px;margin-bottom:4px;cursor:grab;
+  background:#fbfdff;font-size:12px;touch-action:none}
+.pitem:hover{border-color:var(--accent);color:#123a91;background:var(--accent-soft)}
+.pitem b{font-weight:500}
+.pitem span{font-size:10px;color:var(--ink3);font-family:ui-monospace,Consolas,monospace}
+.palette .hint{font-size:11px;color:var(--ink3);line-height:1.5;margin:12px 4px 0;
+  border-top:1px solid var(--line);padding-top:10px}
+.palette .hint b{color:var(--ink2)}
+
+.stage{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+.stagehead{display:flex;gap:8px;padding:8px 14px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex:0 0 auto}
+.stagehead input:first-child{max-width:260px;font-weight:600}
+.frameWrap{flex:1 1 auto;overflow:auto;padding:18px;display:flex;justify-content:center;
+  align-items:flex-start}
+.frame{position:relative;width:100%;max-width:1280px;border-radius:var(--r);
+  background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
+  border:1px solid var(--line);
+  background-image:
+    repeating-linear-gradient(to right,var(--gridline) 0,var(--gridline) 1px,
+      transparent 1px,transparent calc(var(--colW) + var(--gap))),
+    repeating-linear-gradient(to bottom,var(--gridline2) 0,var(--gridline2) 1px,
+      transparent 1px,transparent calc(var(--rowH) + var(--gap)));
+  height:calc(var(--rows) * (var(--rowH) + var(--gap)));
+}
+.frame.drop{box-shadow:0 0 0 3px var(--accent-soft),0 8px 24px -12px rgba(15,23,42,.18)}
+
+/* ---------- blocks ---------- */
+.blk{position:absolute;background:#fff;border:1px solid var(--line2);border-radius:6px;
+  padding:5px 7px;display:flex;flex-direction:column;gap:4px;overflow:hidden;
+  cursor:grab;user-select:none;touch-action:none;box-shadow:0 1px 1px rgba(15,23,42,.04)}
+.blk.sel{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);z-index:50}
+.blk.overlap{border-color:var(--warn);background:#fffdf7}
+.blk.dragging{cursor:grabbing;opacity:.9;z-index:60}
+.blkhead{display:flex;align-items:baseline;gap:5px;font-size:11px;line-height:1.2;
+  flex:0 0 auto;overflow:hidden;white-space:nowrap}
+.blkhead b{font-weight:600;color:var(--ink2)}
+.blkhead em{font-style:normal;color:var(--ink3);font-size:10px;overflow:hidden;text-overflow:ellipsis}
+.blkhead .del{margin-left:auto;border:0;background:transparent;padding:0 2px;color:var(--ink3);
+  cursor:pointer;font-size:13px;line-height:1;flex:0 0 auto}
+.blkhead .del:hover{color:#c0392b}
+.blkbody{flex:1 1 auto;min-height:0;position:relative;overflow:hidden}
+.rz{position:absolute;background:var(--accent);opacity:0;border-radius:2px;z-index:2}
+.blk.sel .rz{opacity:1}
+.rz-e{right:-3px;top:10px;bottom:10px;width:6px;cursor:ew-resize}
+.rz-s{bottom:-3px;left:10px;right:10px;height:6px;cursor:ns-resize}
+.rz-se{right:-4px;bottom:-4px;width:11px;height:11px;cursor:nwse-resize;border-radius:3px}
+
+/* ---------- wireframe primitives ---------- */
+.wf-row{display:flex;align-items:center;gap:6px;height:100%}
+.wf-col{display:flex;flex-direction:column;gap:5px}
+.wf-dash{flex:1;border:1px dashed var(--line2);border-radius:4px}
+.wf-logo{width:22px;height:12px;background:#dbe3ee;border-radius:2px;flex:0 0 auto}
+.wf-nav{width:34px;height:6px;background:#e6ecf4;border-radius:3px}
+.wf-navw{height:7px;background:#e9eef5;border-radius:3px}
+.wf-navw:nth-child(3n){width:74%}
+.wf-navw:nth-child(3n+1){width:92%}
+.wf-tab{width:44px;height:14px;background:#eef2f8;border:1px solid var(--line2);
+  border-bottom:2px solid var(--line2);border-radius:3px 3px 0 0}
+.wf-pill{width:52px;height:16px;background:#dbe3ee;border-radius:9px;flex:0 0 auto}
+.wf-pill.wide{width:100%;height:20px;background:#cfdcee}
+.wf-pill.center{margin:auto}
+.wf-h1{height:14px;width:60%;background:#d5deea;border-radius:3px}
+.wf-lines{display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.wf-lines i{display:block;height:6px;background:#eaeff6;border-radius:3px}
+.wf-lines i:nth-child(3n){width:88%}
+.wf-lines i:nth-child(3n+1){width:100%}
+.wf-lines i:nth-child(3n+2){width:72%}
+.wf-lines.tight{gap:4px}
+.wf-lines.mono i{height:5px;background:#e4ebf4;border-radius:2px}
+.wf-img{flex:1;min-height:14px;border:1px solid var(--line2);border-radius:4px;background:
+  linear-gradient(to top right,transparent calc(50% - .5px),var(--line2) 50%,transparent calc(50% + .5px)),
+  linear-gradient(to bottom right,transparent calc(50% - .5px),var(--line2) 50%,transparent calc(50% + .5px)),
+  #f7fafd}
+.wf-img.sm{flex:0 0 34px}
+.wf-kpi{height:20px;width:56%;background:#dbe3ee;border-radius:3px}
+.wf-chart{flex:1;display:flex;align-items:flex-end;gap:5px;border-bottom:1px solid var(--line2);
+  padding-bottom:2px;min-height:20px}
+.wf-chart i{flex:1;background:#dde5ef;border-radius:2px 2px 0 0}
+.wf-chart i:nth-child(1){height:38%}.wf-chart i:nth-child(2){height:62%}
+.wf-chart i:nth-child(3){height:46%}.wf-chart i:nth-child(4){height:80%}
+.wf-chart i:nth-child(5){height:55%}.wf-chart i:nth-child(6){height:92%}
+.wf-chart i:nth-child(7){height:68%}
+.wf-table{display:flex;flex-direction:column;height:100%;border:1px solid var(--line2);
+  border-radius:4px;overflow:hidden}
+.wf-th{height:14px;background:#e6ecf4;border-bottom:1px solid var(--line2);flex:0 0 auto}
+.wf-tr{height:13px;border-bottom:1px solid #eef2f8;flex:0 0 auto}
+.wf-tr:last-child{border-bottom:0}
+.wf-map{flex:1;border:1px solid var(--line2);border-radius:4px;background:
+  linear-gradient(to right,transparent calc(50% - .5px),#e0e7f0 50%,transparent calc(50% + .5px)),
+  linear-gradient(to bottom,transparent calc(50% - .5px),#e0e7f0 50%,transparent calc(50% + .5px)),
+  repeating-linear-gradient(45deg,#f7fafd 0 6px,#f2f6fb 6px 12px)}
+.wf-modal{position:absolute;inset:14% 18%;border:1px solid var(--line2);border-radius:5px;
+  background:#fff;box-shadow:0 6px 18px -8px rgba(15,23,42,.3);display:flex;flex-direction:column;
+  gap:6px;padding:8px}
+.wf-modal::before{content:"";height:8px;width:50%;background:#dbe3ee;border-radius:3px}
+.wf-empty{margin:auto;width:60%;height:40%;border:1px dashed var(--line2);border-radius:5px;
+  display:flex;align-items:center;justify-content:center}
+/* label comes from JS via data-l so it follows the active language */
+.wf-empty::after{content:attr(data-l);font-size:10px;color:var(--ink3)}
+
+/* ---------- inspector ---------- */
+.inspector{width:246px;flex:0 0 auto;background:var(--panel);border-left:1px solid var(--line);
+  overflow-y:auto;padding:12px}
+.inspector h3{margin:0 0 2px;font-size:13px}
+.inspector .sub{color:var(--ink3);font-size:11px;margin-bottom:12px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11px;color:var(--ink2);margin-bottom:3px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.inspector .empty{color:var(--ink3);font-size:12px;line-height:1.6}
+.inspector .empty b{color:var(--ink2)}
+.inspector .meta{font-size:11px;color:var(--ink3);font-family:ui-monospace,Consolas,monospace;
+  word-break:break-all;border-top:1px solid var(--line);margin-top:14px;padding-top:10px;line-height:1.7}
+
+/* ---------- status ---------- */
+.statusbar{flex:0 0 auto;padding:6px 14px;background:var(--panel);border-top:1px solid var(--line);
+  font-size:11px;color:var(--ink2);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.statusbar .warn{color:var(--warn);font-weight:600}
+.statusbar code{font-family:ui-monospace,Consolas,monospace;color:var(--ink3)}
+
+/* ---------- dialog ---------- */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.42);display:flex;align-items:center;
+  justify-content:center;padding:24px;z-index:100}
+.overlay[hidden]{display:none}
+.dlg{background:var(--panel);border-radius:12px;width:min(760px,100%);max-height:86vh;
+  display:flex;flex-direction:column;box-shadow:0 24px 60px -20px rgba(15,23,42,.5)}
+.dlghead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);
+  font-weight:600}
+.dlghead .spacer{flex:1}
+.dlgbody{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.dlgfoot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.dlgbody textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5;
+  min-height:300px;resize:vertical;white-space:pre}
+.dlgbody .tip{font-size:12px;color:var(--ink2);line-height:1.7}
+.dlgbody .tip b{color:var(--ink);font-weight:600}
+.dlgbody kbd,.statusbar kbd{background:#eef2f8;border:1px solid var(--line2);border-bottom-width:2px;
+  border-radius:4px;padding:1px 5px;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+
+/* ---------- drag ghost ---------- */
+.ghost{position:fixed;z-index:200;pointer-events:none;transform:translate(10px,10px);
+  background:var(--accent-soft);border:1px solid var(--accent);color:#123a91;border-radius:6px;
+  padding:3px 8px;font-size:11px;font-weight:600;opacity:.92}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span data-i18n="brand"></span><small data-i18n="brandSub"></small></div>
+  <div class="tabs" id="tabs"></div>
+  <button class="ghost" id="addScreen" data-i18n="addScreen" data-i18n-title="addScreenTitle"></button>
+  <div class="spacer"></div>
+  <div class="seg" id="deviceSeg"></div>
+  <button id="undoBtn" data-i18n="undo" data-i18n-title="undoTitle"></button>
+  <button id="importBtn" data-i18n="importBtn"></button>
+  <button id="svgBtn" data-i18n="svgBtn" data-i18n-title="svgTitle"></button>
+  <button class="primary" id="exportBtn" data-i18n="exportBtn"></button>
+  <button class="ghost" id="helpBtn" data-i18n-title="helpTitle">?</button>
+</header>
+
+<main>
+  <aside class="palette" id="palette">
+    <div id="paletteItems"></div>
+    <div class="hint" data-i18n-html="paletteHint"></div>
+  </aside>
+
+  <section class="stage">
+    <div class="stagehead">
+      <input id="screenName" data-i18n-ph="screenNamePlaceholder">
+      <input id="screenNote" data-i18n-ph="screenNotePlaceholder">
+    </div>
+    <div class="frameWrap" id="frameWrap">
+      <div class="frame" id="frame"></div>
+    </div>
+    <div class="statusbar" id="status"></div>
+  </section>
+
+  <aside class="inspector" id="inspector"></aside>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="dlg">
+    <div class="dlghead"><span id="dlgTitle"></span><div class="spacer"></div>
+      <button class="ghost" id="dlgClose">✕</button></div>
+    <div class="dlgbody" id="dlgBody"></div>
+    <div class="dlgfoot" id="dlgFoot"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   UI Canvas — single file, zero dependencies, works offline from file://
+   Model: 12-column grid coordinates (x/y/w/h). Block type drives the sketch.
+   Coordinates are grid cells, never pixels.
+   All user-facing copy lives in LANGS below; English is the default.
+   ========================================================================= */
+
+/* ==== AGENT-SEED: replace the null below with a JSON object to pre-fill ==== */
+window.__UI_CANVAS_SEED__ = null;
+/* ==== /AGENT-SEED ==== */
+
+/* ---------------- i18n ---------------- */
+const LANGS = {
+  en: {
+    title: 'UI Canvas',
+    brand: 'UI Canvas', brandSub: 'drag a wireframe → export a contract',
+    addScreen: '+ Screen', addScreenTitle: 'Add a screen',
+    undo: 'Undo', undoTitle: 'Ctrl+Z',
+    importBtn: 'Import', svgBtn: 'SVG', svgTitle: 'Export the current screen as SVG',
+    exportBtn: 'Export JSON', helpTitle: 'Shortcuts and tips',
+
+    device: { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Mobile' },
+    deviceTitle: 'Affects this screen only',
+    group: { structure: 'Structure', content: 'Content', interaction: 'Interaction' },
+    types: {
+      navbar: 'Nav bar', sidebar: 'Sidebar', tabs: 'Tabs', section: 'Section', footer: 'Footer',
+      heading: 'Heading', text: 'Text', image: 'Image', card: 'Card', list: 'List',
+      kpi: 'Metric tile', chart: 'Chart', table: 'Data table', log: 'Log stream', map: 'Map',
+      form: 'Form', button: 'Button', modal: 'Modal / drawer', empty: 'Empty state',
+    },
+    paletteHint: 'Click to add, or drag onto the canvas.<br>Use a block\'s <b>note</b> for things you have not decided yet — do not make the AI guess.',
+
+    screenNamePlaceholder: 'Screen name',
+    screenNotePlaceholder: 'Who uses this screen, when, and what for',
+
+    props: 'Properties', noSelection: 'No block selected',
+    emptyHelp: 'Click a block to rename it, add notes, or resize it.<br><br>'
+      + '<b>What notes are worth writing:</b> what real data this block holds, whether permissions differ, '
+      + 'what it looks like when empty, and who looks at it most.',
+    pageNotesLabel: 'Page notes',
+    pageNotesPlaceholder: 'Anything still undecided about the whole screen…',
+    canvasIdLabel: 'Canvas ID',
+    gridInfo: 'Grid {cols} cols · rows {rowH}px · gap {gap}px',
+    coordUnit: 'Coordinates are grid cells (x/y/w/h)',
+    labelField: 'Label (shown on the block)',
+    noteField: 'Note (a constraint for the AI)',
+    notePlaceholder: 'What goes here, what states, who sees it…',
+    posLabel: 'Position x / y', sizeLabel: 'Size w / h', layerLabel: 'Layer',
+    bringFront: 'To front', sendBack: 'To back',
+    duplicate: 'Duplicate', delete: 'Delete',
+    deleteTitle: 'Delete this block',
+
+    statusGrid: '{cols} cols · {rows} rows · {n} blocks',
+    statusSelected: 'selected {label}',
+    statusOverlap: '{n} overlapping',
+    statusNoOverlap: 'no overlap',
+    statusKeys: '<kbd>Del</kbd> delete · <kbd>↑↓←→</kbd> nudge · <kbd>Ctrl+Z</kbd> undo · <kbd>Ctrl+D</kbd> duplicate',
+
+    exportTitle: 'Export JSON — copy and paste it back into the chat',
+    exportTip: 'The text is already selected. Press <kbd>Ctrl+C</kbd> to copy and paste it into the chat, '
+      + 'or hit Download and tell the agent where you saved it.',
+    downloadJson: 'Download .json', copy: 'Copy', copied: 'Copied ✓',
+    importTitle: 'Import JSON',
+    importTip: 'Paste a previously exported JSON, or pick a seed file to load a pre-filled wireframe. '
+      + 'Importing replaces the current canvas.',
+    load: 'Load', chooseFile: 'Choose file',
+    importParseError: 'That JSON could not be parsed, or it has no screens array.',
+
+    helpDialogTitle: 'How to use this',
+    helpBody: '<b>1. Add blocks</b> — click one on the left, or drag it where you want it.<br>'
+      + '<b>2. Move blocks</b> — drag the body; when selected, drag the right / bottom / corner handles to resize. '
+      + 'Everything snaps to the grid.<br>'
+      + '<b>3. Pin down constraints</b> — in the note field, write what this block really holds, its states, '
+      + 'permissions, and who reads it. The AI follows notes instead of guessing.<br>'
+      + '<b>4. Multiple screens</b> — use <b>+ Screen</b> up top. Each screen has its own blocks and its own device.<br>'
+      + '<b>5. Hand it over</b> — click <b>Export JSON</b>, select all, and paste it back into the chat.<br><br>'
+      + '<b>Shortcuts</b> <kbd>Del</kbd> delete · <kbd>Ctrl+D</kbd> duplicate · '
+      + '<kbd>arrows</kbd> nudge (<kbd>Shift</kbd> for 3) · <kbd>Ctrl+Z</kbd> undo<br><br>'
+      + '<b>Note</b> your draft is saved automatically. To load a different seeded wireframe, '
+      + 'use <b>Import</b> and pick the seed file — that overwrites the current canvas.',
+    helpOk: 'Got it',
+
+    emptyMark: 'empty',
+    unnamedSystem: 'Untitled system',
+    screenN: 'Screen {n}',
+    exportNote: 'Wireframe contract exported from UI Canvas. '
+      + 'Coordinates x/y/w/h are grid cells, and cols is the total column count. '
+      + 'Array order is z-order — later blocks paint on top. '
+      + 'The note field holds constraints the user wrote deliberately: do not ignore them. '
+      + 'Each screen has its own device (mixing mobile and desktop in one system is normal) — '
+      + 'always read screens[].device; meta.device is only a copy of the first screen.',
+  },
+
+  zh: {
+    title: 'UI 画布',
+    brand: 'UI 画布', brandSub: '拖拽线框 → 导出契约',
+    addScreen: '+ 屏幕', addScreenTitle: '新增一块屏幕',
+    undo: '撤销', undoTitle: 'Ctrl+Z',
+    importBtn: '导入', svgBtn: 'SVG', svgTitle: '把当前屏幕导出为 SVG',
+    exportBtn: '导出 JSON', helpTitle: '快捷键和用法',
+
+    device: { desktop: '桌面', tablet: '平板', mobile: '手机' },
+    deviceTitle: '只影响当前这块屏幕',
+    group: { structure: '结构', content: '内容', interaction: '交互' },
+    types: {
+      navbar: '顶部导航', sidebar: '侧边栏', tabs: '标签页', section: '内容分区', footer: '页脚',
+      heading: '标题', text: '文本段', image: '图片/图形', card: '卡片', list: '列表',
+      kpi: '指标卡', chart: '图表', table: '数据表', log: '日志流', map: '地图',
+      form: '表单区', button: '按钮', modal: '弹窗/抽屉', empty: '空状态',
+    },
+    paletteHint: '点一下加块，或直接拖到画布上。<br>块身上的 <b>备注</b> 用来写"这里我还没定"——别让 AI 猜。',
+
+    screenNamePlaceholder: '屏幕名称',
+    screenNotePlaceholder: '这块屏幕的备注（谁用、什么时候来、主要干什么）',
+
+    props: '属性', noSelection: '未选中块',
+    emptyHelp: '点画布上的块来改它的名称、备注和尺寸。<br><br>'
+      + '<b>备注写什么最有价值：</b>这个块到底放什么真实数据、有没有权限差异、空的时候长什么样、谁最常看它。',
+    pageNotesLabel: '整页备注',
+    pageNotesPlaceholder: '整体还没定的东西…',
+    canvasIdLabel: '画布 ID',
+    gridInfo: '网格 {cols} 列 · 行高 {rowH}px · 间隙 {gap}px',
+    coordUnit: '坐标单位：格（x/y/w/h）',
+    labelField: '名称（显示在块上）',
+    noteField: '备注（给 AI 的约束）',
+    notePlaceholder: '放什么、什么状态、给谁看…',
+    posLabel: '位置 x / y', sizeLabel: '尺寸 宽 / 高', layerLabel: '层级',
+    bringFront: '置顶', sendBack: '置底',
+    duplicate: '复制一块', delete: '删除',
+    deleteTitle: '删除这个块',
+
+    statusGrid: '{cols} 列 · {rows} 行 · {n} 块',
+    statusSelected: '选中 {label}',
+    statusOverlap: '{n} 块重叠',
+    statusNoOverlap: '无重叠',
+    statusKeys: '<kbd>Del</kbd> 删除 · <kbd>↑↓←→</kbd> 微调 · <kbd>Ctrl+Z</kbd> 撤销 · <kbd>Ctrl+D</kbd> 复制',
+
+    exportTitle: '导出 JSON — 复制后粘贴回对话',
+    exportTip: '内容已全选。按 <kbd>Ctrl+C</kbd> 复制，回到对话直接粘贴即可；'
+      + '也可以点下载存成文件再告诉我路径。',
+    downloadJson: '下载 .json', copy: '复制', copied: '已复制 ✓',
+    importTitle: '导入 JSON',
+    importTip: '粘贴之前导出的 JSON，或选择 seed 文件载入预置线框。导入会替换当前画布。',
+    load: '载入', chooseFile: '选择文件',
+    importParseError: 'JSON 无法解析，或缺少 screens 数组。',
+
+    helpDialogTitle: '怎么用',
+    helpBody: '<b>1. 加块</b> — 左侧点一下，或按住拖到画布上想放的位置。<br>'
+      + '<b>2. 挪块</b> — 拖动块身；选中后拖右边/下边/右下角可以改尺寸。坐标自动吸附到网格。<br>'
+      + '<b>3. 写死约束</b> — 右侧备注里写清这个块的真实内容、状态、权限、给谁看。AI 会照做而不是猜。<br>'
+      + '<b>4. 多屏</b> — 顶部 <b>+ 屏幕</b> 加第二块；每个屏幕有自己的一套块和自己的设备。<br>'
+      + '<b>5. 交出去</b> — 点 <b>导出 JSON</b>，全选复制，粘回对话。<br><br>'
+      + '<b>快捷键</b> <kbd>Del</kbd> 删除 · <kbd>Ctrl+D</kbd> 复制 · '
+      + '<kbd>方向键</kbd> 微调（<kbd>Shift</kbd> 加速）· <kbd>Ctrl+Z</kbd> 撤销<br><br>'
+      + '<b>注意</b> 画布会自动存草稿。要换成另一份预置线框，用 <b>导入</b> 选 seed 文件——会覆盖当前画布。',
+    helpOk: '知道了',
+
+    emptyMark: '空',
+    unnamedSystem: '未命名系统',
+    screenN: '屏幕 {n}',
+    exportNote: 'UI 画布导出的线框契约。坐标 x/y/w/h 以网格"格"为单位，cols 为总列数；'
+      + '数组顺序即层级，靠后的画在上层；note 字段是用户明确写下的约束，不要忽略。'
+      + '每块屏幕有独立的 device（同一系统里手机端和桌面端混用是常态），'
+      + '请以 screens[].device 为准，meta.device 只是第一屏的副本。',
+  },
+};
+
+// Language resolution order: ?lang= > window.__UI_CANVAS_LANG__ > seed meta.lang
+// > browser language > English.
+const LANG = (function () {
+  let q = null;
+  try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (q && LANGS[q]) return q;
+  if (window.__UI_CANVAS_LANG__ && LANGS[window.__UI_CANVAS_LANG__]) return window.__UI_CANVAS_LANG__;
+  const s = window.__UI_CANVAS_SEED__;
+  const sl = s && s.meta && s.meta.lang;
+  if (sl && LANGS[sl]) return sl;
+  const n = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+  return n.indexOf('zh') === 0 ? 'zh' : 'en';
+})();
+const T = LANGS[LANG];
+const t = (key, vars) => {
+  let s = T[key];
+  if (s == null) s = LANGS.en[key];
+  if (s == null) return key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+};
+
+function applyI18n() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = T.title;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = T[el.dataset.i18n];
+    if (v != null) el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const v = T[el.dataset.i18nHtml];
+    if (v != null) el.innerHTML = v;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const v = T[el.dataset.i18nPh];
+    if (v != null) el.placeholder = v;
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const v = T[el.dataset.i18nTitle];
+    if (v != null) el.title = v;
+  });
+}
+
+/* ---------------- block catalog ---------------- */
+const DEVICES = {
+  desktop: { cols: 12, width: 1280 },
+  tablet:  { cols: 8,  width: 834  },
+  mobile:  { cols: 4,  width: 390  },
+};
+
+// group keys map into T.group; labels come from T.types
+const TYPES = {
+  navbar:  { group: 'structure',   w: 12, h: 2 },
+  sidebar: { group: 'structure',   w: 2,  h: 10 },
+  tabs:    { group: 'structure',   w: 10, h: 1 },
+  section: { group: 'structure',   w: 10, h: 6 },
+  footer:  { group: 'structure',   w: 12, h: 3 },
+  heading: { group: 'content',     w: 6,  h: 1 },
+  text:    { group: 'content',     w: 6,  h: 3 },
+  image:   { group: 'content',     w: 4,  h: 6 },
+  card:    { group: 'content',     w: 3,  h: 5 },
+  list:    { group: 'content',     w: 3,  h: 8 },
+  kpi:     { group: 'content',     w: 3,  h: 3 },
+  chart:   { group: 'content',     w: 6,  h: 7 },
+  table:   { group: 'content',     w: 12, h: 8 },
+  log:     { group: 'content',     w: 6,  h: 7 },
+  map:     { group: 'content',     w: 6,  h: 9 },
+  form:    { group: 'interaction', w: 4,  h: 8 },
+  button:  { group: 'interaction', w: 2,  h: 1 },
+  modal:   { group: 'interaction', w: 5,  h: 6 },
+  empty:   { group: 'interaction', w: 6,  h: 6 },
+};
+const typeName = (k) => T.types[k] || LANGS.en.types[k] || k;
+const groupName = (k) => T.group[k] || LANGS.en.group[k] || k;
+
+const ROW_H = 32, GAP = 6, MIN_ROWS = 24;
+
+/* ---------------- draft storage ---------------- */
+const LS = (id) => 'ui-canvas:' + id;
+// Slash, not colon, so this key can never collide with a canvasId namespace.
+const LAST_KEY = 'ui-canvas/__last__';
+function rememberId(id) { try { localStorage.setItem(LAST_KEY, id); } catch (e) {} }
+function lastId() { try { return localStorage.getItem(LAST_KEY); } catch (e) { return null; } }
+// When a seed carries no canvasId, derive a stable id from its content: the same
+// file always resolves to the same draft, and two different files never share one.
+function fingerprint(obj) {
+  const s = JSON.stringify(obj) || '';
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return 'c' + h.toString(36);
+}
+
+/* ---------------- state ---------------- */
+let model = null;
+let cur = 0;            // current screen index
+let selId = null;
+let history = [];
+let M = { cols: 12, colW: 80 };
+
+const $ = (s) => document.querySelector(s);
+const frame = $('#frame');
+const frameWrap = $('#frameWrap');
+const uid = (p) => p + Math.random().toString(36).slice(2, 8);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------- model ---------------- */
+function newScreen(name) {
+  return { id: uid('s'), name: name || t('screenN', { n: model.screens.length + 1 }),
+           note: '',
+           device: (model.meta && DEVICES[model.meta.device]) ? model.meta.device : 'desktop',
+           blocks: [] };
+}
+function starterModel() {
+  const m = {
+    version: 1, canvasId: null,
+    meta: { title: t('unnamedSystem'), device: 'desktop', rowHeight: ROW_H, gap: GAP,
+            userNotes: '' },
+    screens: [],
+  };
+  model = m;
+  const s = newScreen(t('screenN', { n: 1 }));
+  s.blocks = [ mkBlock('navbar', 0, 0), mkBlock('sidebar', 0, 2), mkBlock('section', 2, 2) ];
+  m.screens.push(s);
+  return m;
+}
+function mkBlock(type, x, y) {
+  const spec = TYPES[type] || { w: 4, h: 4 };
+  return { id: uid('b'), type, label: typeName(type), note: '', x, y, w: spec.w, h: spec.h };
+}
+function screen() { return model.screens[cur]; }
+function block(id) { return screen().blocks.find(b => b.id === id); }
+// Device is a per-screen property: in one system it is completely normal for the
+// field-worker screen to be mobile and the manager dashboard to be desktop.
+// meta.device only serves as a fallback so older exports still load.
+function screenDevice(s) {
+  const x = s || screen();
+  if (x && DEVICES[x.device]) return x.device;
+  return DEVICES[model.meta.device] ? model.meta.device : 'desktop';
+}
+function cols() { return DEVICES[screenDevice()].cols; }
+function rows() {
+  const bottom = screen().blocks.reduce((m, b) => Math.max(m, b.y + b.h), 0);
+  return Math.max(MIN_ROWS, bottom + 2);
+}
+
+/* ---------------- persistence ---------------- */
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(LS(model.canvasId), JSON.stringify({ model, cur })); } catch (e) {}
+    rememberId(model.canvasId);
+  }, 250);
+}
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(LS(model.canvasId));
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !d.model || !Array.isArray(d.model.screens) || !d.model.screens.length) return false;
+    model = d.model; cur = clamp(d.cur || 0, 0, model.screens.length - 1);
+    return true;
+  } catch (e) { return false; }
+}
+function normalize(raw) {
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { return null; } }
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.screens) || !raw.screens.length) return null;
+  const m = {
+    version: 1,
+    // keep null here — boot() decides the real id. Never mint a random one at
+    // this point or every page load would orphan the previous draft.
+    canvasId: raw.canvasId || null,
+    meta: Object.assign({ title: t('unnamedSystem'), device: 'desktop',
+      rowHeight: ROW_H, gap: GAP, userNotes: '' }, raw.meta || {}),
+    screens: raw.screens.map((s, i) => {
+      const dev = DEVICES[s.device] ? s.device
+                : (DEVICES[raw.meta && raw.meta.device] ? raw.meta.device : 'desktop');
+      const c = DEVICES[dev].cols;
+      const blocks = (Array.isArray(s.blocks) ? s.blocks : []).map(b => {
+        const spec = TYPES[b.type] || { w: 4, h: 4 };
+        const out = { id: b.id || uid('b'), type: b.type, label: b.label || typeName(b.type),
+                      note: b.note || '', x: +b.x || 0, y: +b.y || 0,
+                      w: Math.max(1, +b.w || spec.w), h: Math.max(1, +b.h || spec.h) };
+        // Clamp against this screen's own column count so a desktop draft does
+        // not overflow after being read into a mobile screen.
+        out.w = clamp(out.w, 1, c);
+        out.x = clamp(out.x, 0, c - out.w);
+        return out;
+      });
+      return { id: s.id || uid('s'), name: s.name || t('screenN', { n: i + 1 }),
+               note: s.note || '', device: dev, blocks };
+    }),
+  };
+  if (!DEVICES[m.meta.device]) m.meta.device = 'desktop';
+  return m;
+}
+
+/* ---------------- metrics ---------------- */
+function measure() {
+  M.cols = cols();
+  // Size the canvas first, then read it back to compute the column width. The
+  // other order uses the previous width on the frame where the device changes,
+  // laying blocks out for the old column width and overflowing the canvas
+  // (frameWrap itself does not resize, so ResizeObserver will not save us).
+  frame.style.maxWidth = Math.min(DEVICES[screenDevice()].width, frameWrap.clientWidth - 36) + 'px';
+  const w = frame.clientWidth || 1000;
+  M.colW = (w - (M.cols - 1) * GAP) / M.cols;
+  frame.style.setProperty('--colW', M.colW + 'px');
+  frame.style.setProperty('--rowH', ROW_H + 'px');
+  frame.style.setProperty('--gap', GAP + 'px');
+  frame.style.setProperty('--rows', rows());
+}
+const px = {
+  left: (x) => x * (M.colW + GAP),
+  top: (y) => y * (ROW_H + GAP),
+  width: (w) => w * M.colW + (w - 1) * GAP,
+  height: (h) => h * ROW_H + (h - 1) * GAP,
+};
+
+/* ---------------- wireframe sketch per type ---------------- */
+function inner(type) {
+  const rep = (s, n) => s.repeat(n);
+  switch (type) {
+    case 'navbar':  return `<div class="wf-row"><i class="wf-logo"></i>${rep('<i class="wf-nav"></i>', 3)}<span style="flex:1"></span><i class="wf-pill"></i></div>`;
+    case 'sidebar': return `<div class="wf-col">${rep('<i class="wf-navw"></i>', 7)}</div>`;
+    case 'tabs':    return `<div class="wf-row">${rep('<i class="wf-tab"></i>', 5)}</div>`;
+    case 'section': return `<div class="wf-dash"></div>`;
+    case 'footer':  return `<div class="wf-col">${rep('<i class="wf-navw"></i>', 2)}</div>`;
+    case 'heading': return `<div class="wf-h1"></div>`;
+    case 'text':    return `<div class="wf-lines">${rep('<i></i>', 5)}</div>`;
+    case 'image':   return `<div class="wf-img"></div>`;
+    case 'card':    return `<div class="wf-img sm"></div><div class="wf-lines">${rep('<i></i>', 2)}</div>`;
+    case 'list':    return `<div class="wf-lines tight">${rep('<i></i>', 6)}</div>`;
+    case 'kpi':     return `<div class="wf-kpi"></div><div class="wf-lines"><i></i></div>`;
+    case 'chart':   return `<div class="wf-chart">${rep('<i></i>', 7)}</div>`;
+    case 'table':   return `<div class="wf-table"><div class="wf-th"></div>${rep('<div class="wf-tr"></div>', 5)}</div>`;
+    case 'log':     return `<div class="wf-lines mono">${rep('<i></i>', 8)}</div>`;
+    case 'map':     return `<div class="wf-map"></div>`;
+    case 'form':    return `<div class="wf-lines">${rep('<i></i>', 3)}</div><div class="wf-pill wide"></div>`;
+    case 'button':  return `<div class="wf-pill wide center"></div>`;
+    case 'modal':   return `<div class="wf-modal"></div>`;
+    case 'empty':   return `<div class="wf-empty" data-l="${esc(t('emptyMark'))}"></div>`;
+  }
+  return '';
+}
+function overlaps(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+function overlapIds() {
+  const bs = screen().blocks, bad = new Set();
+  for (let i = 0; i < bs.length; i++)
+    for (let j = i + 1; j < bs.length; j++)
+      if (overlaps(bs[i], bs[j])) { bad.add(bs[i].id); bad.add(bs[j].id); }
+  return bad;
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  renderTabs(); renderDevice(); renderPalette(); renderFrame(); renderInspector(); renderStatus();
+}
+function renderTabs() {
+  $('#tabs').innerHTML = model.screens.map((s, i) =>
+    `<div class="tab ${i === cur ? 'on' : ''}" data-i="${i}">
+       <span>${esc(s.name)}</span><small style="color:var(--ink3)">${s.blocks.length}</small>
+       ${model.screens.length > 1 ? '<span class="x" data-del="' + i + '">✕</span>' : ''}
+     </div>`).join('');
+}
+function renderDevice() {
+  const d = screenDevice();
+  $('#deviceSeg').innerHTML = Object.keys(DEVICES).map(k =>
+    `<button data-d="${k}" class="${d === k ? 'on' : ''}" title="${esc(t('deviceTitle'))}">${esc(t('device')[k])}</button>`).join('');
+}
+function renderPalette() {
+  const groups = {};
+  for (const k in TYPES) (groups[TYPES[k].group] ||= []).push(k);
+  let html = '';
+  for (const g in groups) {
+    html += `<div class="pgroup">${esc(groupName(g))}</div>`;
+    html += groups[g].map(k =>
+      `<div class="pitem" data-type="${k}"><b>${esc(typeName(k))}</b><span>${TYPES[k].w}×${TYPES[k].h}</span></div>`).join('');
+  }
+  $('#paletteItems').innerHTML = html;
+}
+function renderFrame() {
+  const bad = overlapIds();
+  frame.innerHTML = screen().blocks.map(b => {
+    const el = document.createElement('div');
+    el.className = 'blk' + (b.id === selId ? ' sel' : '') + (bad.has(b.id) ? ' overlap' : '');
+    el.dataset.id = b.id;
+    el.innerHTML =
+      `<div class="blkhead"><b>${esc(b.label)}</b>${b.note ? '<em>· ' + esc(b.note) + '</em>' : ''}
+         <button class="del" title="${esc(t('deleteTitle'))}">✕</button></div>
+       <div class="blkbody">${inner(b.type)}</div>
+       <div class="rz rz-e"></div><div class="rz rz-s"></div><div class="rz rz-se"></div>`;
+    place(el, b);
+    return el.outerHTML;
+  }).join('');
+  $('#screenName').value = screen().name;
+  $('#screenNote').value = screen().note;
+}
+function place(el, b) {
+  el.style.left = px.left(b.x) + 'px';
+  el.style.top = px.top(b.y) + 'px';
+  el.style.width = Math.max(24, px.width(b.w)) + 'px';
+  el.style.height = Math.max(20, px.height(b.h)) + 'px';
+}
+function layout() {
+  measure();
+  screen().blocks.forEach(b => {
+    const el = frame.querySelector(`.blk[data-id="${b.id}"]`);
+    if (el) place(el, b);
+  });
+  frame.style.setProperty('--rows', rows());
+}
+function renderInspector() {
+  const el = $('#inspector');
+  const b = selId && block(selId);
+  const meta = `<div class="meta">
+     ${esc(t('canvasIdLabel'))} <code>${esc(model.canvasId)}</code><br>
+     ${esc(t('gridInfo', { cols: cols(), rowH: ROW_H, gap: GAP }))}<br>
+     ${esc(t('coordUnit'))}
+    </div>`;
+  if (!b) {
+    el.innerHTML = `<h3>${esc(t('props'))}</h3><div class="sub">${esc(t('noSelection'))}</div>
+      <div class="empty">${t('emptyHelp')}</div>
+      <div class="field" style="margin-top:14px">
+        <label>${esc(t('pageNotesLabel'))}</label>
+        <textarea id="userNotes" rows="4" placeholder="${esc(t('pageNotesPlaceholder'))}">${esc(model.meta.userNotes)}</textarea>
+      </div>${meta}`;
+    return;
+  }
+  el.innerHTML = `<h3>${esc(typeName(b.type))}</h3>
+    <div class="sub"><code>${esc(b.type)}</code> · <code>${esc(b.id)}</code></div>
+    <div class="field"><label>${esc(t('labelField'))}</label>
+      <input id="fLabel" value="${esc(b.label)}"></div>
+    <div class="field"><label>${esc(t('noteField'))}</label>
+      <textarea id="fNote" rows="4" placeholder="${esc(t('notePlaceholder'))}">${esc(b.note)}</textarea></div>
+    <div class="field"><label>${esc(t('posLabel'))}</label>
+      <div class="grid2"><input id="fX" type="number" value="${b.x}"><input id="fY" type="number" value="${b.y}"></div></div>
+    <div class="field"><label>${esc(t('sizeLabel'))}</label>
+      <div class="grid2"><input id="fW" type="number" value="${b.w}"><input id="fH" type="number" value="${b.h}"></div></div>
+    <div class="field"><label>${esc(t('layerLabel'))}</label><div class="grid2">
+      <button id="fUp">${esc(t('bringFront'))}</button><button id="fDown">${esc(t('sendBack'))}</button></div></div>
+    <div class="field"><button id="fDup">${esc(t('duplicate'))}</button>
+      <button id="fDel" style="color:#c0392b">${esc(t('delete'))}</button></div>${meta}`;
+}
+function renderStatus() {
+  const bad = overlapIds();
+  const b = selId && block(selId);
+  $('#status').innerHTML = `
+    <span>${esc(t('statusGrid', { cols: cols(), rows: rows(), n: screen().blocks.length }))}</span>
+    ${b ? `<span>${esc(t('statusSelected', { label: b.label }))} <code>x${b.x} y${b.y} w${b.w} h${b.h}</code></span>` : ''}
+    ${bad.size ? `<span class="warn">${esc(t('statusOverlap', { n: bad.size }))}</span>`
+               : `<span>${esc(t('statusNoOverlap'))}</span>`}
+    <span style="flex:1"></span>
+    <span>${t('statusKeys')}</span>`;
+}
+
+/* ---------------- mutation ---------------- */
+function snapshot() {
+  history.push(JSON.stringify(model));
+  if (history.length > 60) history.shift();
+}
+function undo() {
+  if (!history.length) return;
+  model = JSON.parse(history.pop());
+  cur = clamp(cur, 0, model.screens.length - 1); selId = null;
+  render(); layout(); save();
+}
+function select(id) { selId = id; renderFrame(); renderInspector(); renderStatus(); }
+function addBlock(type, x, y) {
+  const spec = TYPES[type];
+  snapshot();
+  const b = mkBlock(type, 0, 0);
+  b.w = Math.min(spec.w, cols()); b.h = spec.h;
+  if (x == null) { const p = freeSlot(b.w, b.h); b.x = p.x; b.y = p.y; }
+  else { b.x = clamp(x, 0, cols() - b.w); b.y = Math.max(0, y); }
+  screen().blocks.push(b); selId = b.id;
+  render(); layout(); save();
+}
+function freeSlot(w, h) {
+  const bs = screen().blocks;
+  for (let y = 0; y < 200; y++)
+    for (let x = 0; x + w <= cols(); x++) {
+      const r = { x, y, w, h };
+      if (!bs.some(b => overlaps(b, r))) return { x, y };
+    }
+  return { x: 0, y: rows() };
+}
+function deleteBlock(id) {
+  snapshot();
+  const s = screen();
+  s.blocks = s.blocks.filter(b => b.id !== id);
+  if (selId === id) selId = null;
+  render(); layout(); save();
+}
+
+/* ---------------- pointer: move / resize ---------------- */
+frame.addEventListener('pointerdown', (e) => {
+  const blkEl = e.target.closest('.blk');
+  if (!blkEl) { select(null); return; }
+  const id = blkEl.dataset.id, b = block(id);
+  if (!b) return;
+  if (e.target.closest('.del')) { deleteBlock(id); return; }
+  select(id);
+  const mode = e.target.classList.contains('rz-e') ? 'e'
+             : e.target.classList.contains('rz-s') ? 's'
+             : e.target.classList.contains('rz-se') ? 'se' : 'move';
+
+  const sx = e.clientX, sy = e.clientY;
+  const o = { x: b.x, y: b.y, w: b.w, h: b.h };
+  const pre = JSON.stringify(model);
+  let moved = false;
+  blkEl.classList.add('dragging');
+  e.preventDefault();
+
+  const move = (ev) => {
+    const dc = Math.round((ev.clientX - sx) / (M.colW + GAP));
+    const dr = Math.round((ev.clientY - sy) / (ROW_H + GAP));
+    if (dc || dr) moved = true;
+    if (mode === 'move') {
+      b.x = clamp(o.x + dc, 0, cols() - b.w);
+      b.y = Math.max(0, o.y + dr);
+    } else {
+      if (mode !== 's') b.w = clamp(o.w + dc, 1, cols() - b.x);
+      if (mode !== 'e') b.h = Math.max(1, o.h + dr);
+    }
+    place(blkEl, b);
+    frame.style.setProperty('--rows', rows());
+    renderStatus();
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    blkEl.classList.remove('dragging');
+    if (moved) { history.push(pre); if (history.length > 60) history.shift(); }
+    renderFrame(); layout(); save();
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+});
+
+/* ---------------- pointer: palette drag + click add ---------------- */
+$('#palette').addEventListener('pointerdown', (e) => {
+  const item = e.target.closest('.pitem');
+  if (!item) return;
+  e.preventDefault();
+  const type = item.dataset.type;
+  const sx = e.clientX, sy = e.clientY;
+  let dragging = false, ghost = null;
+
+  const move = (ev) => {
+    if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) {
+      dragging = true;
+      ghost = document.createElement('div');
+      ghost.className = 'ghost';
+      ghost.textContent = typeName(type);
+      document.body.appendChild(ghost);
+    }
+    if (dragging) {
+      ghost.style.left = ev.clientX + 'px';
+      ghost.style.top = ev.clientY + 'px';
+      frame.classList.toggle('drop', !!cellAt(ev.clientX, ev.clientY));
+    }
+  };
+  const up = (ev) => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    if (ghost) ghost.remove();
+    frame.classList.remove('drop');
+    if (dragging) {
+      const p = cellAt(ev.clientX, ev.clientY);
+      if (p) addBlock(type, p.x, p.y);
+    } else addBlock(type);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+});
+function cellAt(cx, cy) {
+  const r = frame.getBoundingClientRect();
+  if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+  return { x: clamp(Math.floor((cx - r.left) / (M.colW + GAP)), 0, cols() - 1),
+           y: Math.max(0, Math.floor((cy - r.top) / (ROW_H + GAP))) };
+}
+
+/* ---------------- top bar wiring ---------------- */
+$('#tabs').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const i = +del.dataset.del;
+    snapshot(); model.screens.splice(i, 1);
+    cur = clamp(cur, 0, model.screens.length - 1); selId = null;
+    render(); layout(); save(); return;
+  }
+  const tab = e.target.closest('.tab');
+  if (tab) { cur = +tab.dataset.i; selId = null; render(); layout(); save(); }
+});
+$('#addScreen').onclick = () => {
+  snapshot(); model.screens.push(newScreen());
+  cur = model.screens.length - 1; selId = null;
+  render(); layout(); save();
+};
+$('#deviceSeg').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-d]');
+  if (!btn) return;
+  const from = cols(), to = DEVICES[btn.dataset.d].cols;
+  if (from === to) return;
+  snapshot();
+  screen().blocks.forEach(b => {
+    b.x = Math.round(b.x * to / from);
+    b.w = Math.max(1, Math.round(b.w * to / from));
+    b.x = clamp(b.x, 0, Math.max(0, to - b.w));
+  });
+  screen().device = btn.dataset.d;      // this screen only
+  render(); layout(); save();
+});
+$('#screenName').oninput = (e) => { screen().name = e.target.value; renderTabs(); save(); };
+$('#screenNote').oninput = (e) => { screen().note = e.target.value; save(); };
+$('#undoBtn').onclick = undo;
+
+/* ---------------- inspector wiring (delegated) ---------------- */
+$('#inspector').addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (id === 'userNotes') { model.meta.userNotes = e.target.value; save(); return; }
+  const b = selId && block(selId);
+  if (!b) return;
+  if (id === 'fLabel') b.label = e.target.value;
+  else if (id === 'fNote') b.note = e.target.value;
+  else return;   // numeric fields go through 'change' so we do not push an undo step per keystroke
+  renderFrame(); renderStatus(); save();
+});
+$('#inspector').addEventListener('change', (e) => {
+  const b = selId && block(selId);
+  if (!b) return;
+  const id = e.target.id, v = +e.target.value;
+  const key = { fX: 'x', fY: 'y', fW: 'w', fH: 'h' }[id];
+  if (!key) return;
+  snapshot();   // snapshot before mutating, not after
+  if (id === 'fX') b.x = clamp(v || 0, 0, Math.max(0, cols() - b.w));
+  else if (id === 'fY') b.y = Math.max(0, v || 0);
+  else if (id === 'fW') b.w = clamp(v || 1, 1, Math.max(1, cols() - b.x));
+  else if (id === 'fH') b.h = Math.max(1, v || 1);
+  e.target.value = b[key];
+  renderFrame(); layout(); renderStatus(); save();
+});
+$('#inspector').addEventListener('click', (e) => {
+  const b = selId && block(selId);
+  if (!b) return;
+  const id = e.target.id;
+  if (id === 'fDel') deleteBlock(b.id);
+  else if (id === 'fDup') {
+    snapshot();
+    const c = Object.assign({}, b, { id: uid('b'), x: clamp(b.x + 1, 0, cols() - b.w),
+                                     y: b.y + b.h });
+    screen().blocks.push(c); selId = c.id;
+    render(); layout(); save();
+  } else if (id === 'fUp' || id === 'fDown') {
+    snapshot();
+    const bs = screen().blocks, i = bs.indexOf(b);
+    bs.splice(i, 1);
+    id === 'fUp' ? bs.push(b) : bs.unshift(b);
+    render(); layout(); save();
+  }
+});
+
+/* ---------------- keyboard ---------------- */
+window.addEventListener('keydown', (e) => {
+  const tag = (document.activeElement.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  const b = selId && block(selId);
+  if (!b) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+    e.preventDefault();
+    snapshot();
+    const c = Object.assign({}, b, { id: uid('b'), y: b.y + b.h });
+    screen().blocks.push(c); selId = c.id; render(); layout(); save(); return;
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteBlock(b.id); return; }
+  const step = e.shiftKey ? 3 : 1;
+  const map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+  if (map[e.key]) {
+    e.preventDefault(); snapshot();
+    b.x = clamp(b.x + map[e.key][0], 0, cols() - b.w);
+    b.y = Math.max(0, b.y + map[e.key][1]);
+    renderFrame(); layout(); renderStatus(); save();
+  }
+});
+
+/* ---------------- dialog ---------------- */
+function dialog(title, bodyHTML, footHTML) {
+  $('#dlgTitle').textContent = title;
+  $('#dlgBody').innerHTML = bodyHTML;
+  $('#dlgFoot').innerHTML = footHTML || '';
+  $('#overlay').hidden = false;
+}
+function closeDialog() { $('#overlay').hidden = true; }
+$('#dlgClose').onclick = closeDialog;
+$('#overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeDialog(); });
+
+/* ---------------- export ---------------- */
+function exportJSON() {
+  const d0 = screenDevice(model.screens[0]);   // meta-level device/cols describe the first screen
+  const out = {
+    _note: t('exportNote'),
+    version: 1,
+    canvasId: model.canvasId,
+    meta: { title: model.meta.title, device: d0, cols: DEVICES[d0].cols,
+            rowHeight: ROW_H, gap: GAP, userNotes: model.meta.userNotes || '' },
+    screens: model.screens.map(s => {
+      const d = screenDevice(s);
+      return {
+        id: s.id, name: s.name, note: s.note, device: d, cols: DEVICES[d].cols,
+        blocks: s.blocks.map(b => ({ id: b.id, type: b.type, label: b.label,
+          note: b.note, x: b.x, y: b.y, w: b.w, h: b.h })),
+      };
+    }),
+  };
+  return JSON.stringify(out, null, 2);
+}
+$('#exportBtn').onclick = () => {
+  const j = exportJSON();
+  dialog(t('exportTitle'), `
+    <div class="tip">${t('exportTip')}</div>
+    <textarea id="ioText" readonly>${esc(j)}</textarea>`,
+    `<button id="ioDownload">${esc(t('downloadJson'))}</button>
+     <button class="primary" id="ioCopy">${esc(t('copy'))}</button>`);
+  const ta = $('#ioText'); ta.focus(); ta.select();
+  $('#ioCopy').onclick = () => {
+    ta.select();
+    const done = () => { $('#ioCopy').textContent = t('copied'); };
+    if (navigator.clipboard && window.isSecureContext)
+      navigator.clipboard.writeText(j).then(done, () => { document.execCommand('copy'); done(); });
+    else { document.execCommand('copy'); done(); }
+  };
+  $('#ioDownload').onclick = () => download('ui-canvas.json', j, 'application/json');
+};
+
+/* ---------------- import ---------------- */
+$('#importBtn').onclick = () => {
+  dialog(t('importTitle'), `
+    <div class="tip">${t('importTip')}</div>
+    <textarea id="ioText" placeholder='{"version":1,"canvasId":"...","screens":[...]}'></textarea>
+    <input type="file" id="ioFile" accept=".json,application/json" style="padding:6px">`,
+    `<button id="ioLoad">${esc(t('load'))}</button>
+     <button class="primary" id="ioFileBtn">${esc(t('chooseFile'))}</button>`);
+  $('#ioFileBtn').onclick = () => $('#ioFile').click();
+  $('#ioFile').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $('#ioText').value = r.result; loadFromText(); };
+    r.readAsText(f);
+  };
+  $('#ioLoad').onclick = loadFromText;
+};
+function loadFromText() {
+  const m = normalize($('#ioText').value);
+  if (!m) { alert(t('importParseError')); return; }
+  model = m; cur = 0; selId = null; history = [];
+  // An imported JSON without an id gets a fresh one, remembered so further edits
+  // survive a reload.
+  model.canvasId = m.canvasId || uid('c');
+  rememberId(model.canvasId);
+  closeDialog(); render(); layout(); save();
+}
+
+/* ---------------- SVG export ---------------- */
+function exportSVG() {
+  const s = screen(), pad = 16, W = px.width(cols()) + pad * 2;
+  const H = (rows()) * (ROW_H + GAP) + pad * 2;
+  let body = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`;
+  s.blocks.forEach(b => {
+    const x = px.left(b.x) + pad, y = px.top(b.y) + pad;
+    const w = px.width(b.w), h = px.height(b.h);
+    body += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fbfdff" `
+          + `stroke="#c8d3e0" rx="6"/>`
+          + `<text x="${x + 8}" y="${y + 15}" font-family="sans-serif" font-size="11" `
+          + `font-weight="600" fill="#4a5a70">${esc(b.label)}</text>`;
+    if (b.note) body += `<text x="${x + 8}" y="${y + 29}" font-family="sans-serif" `
+          + `font-size="10" fill="#93a2b5">${esc(b.note)}</text>`;
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `
+    + `viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="#eef2f7"/>`
+    + `<g transform="translate(0,0)">${body}</g></svg>`;
+  download('ui-canvas-' + (s.name || 'screen') + '.svg', svg, 'image/svg+xml');
+}
+$('#svgBtn').onclick = exportSVG;
+
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/[\\/:*?"<>|]/g, '_');
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- help ---------------- */
+$('#helpBtn').onclick = () => {
+  dialog(t('helpDialogTitle'),
+    `<div class="tip">${t('helpBody')}</div>`,
+    `<button class="primary" id="helpOk">${esc(t('helpOk'))}</button>`);
+  $('#helpOk').onclick = closeDialog;
+};
+
+/* ---------------- boot ---------------- */
+function boot() {
+  applyI18n();
+  const rawSeed = window.__UI_CANVAS_SEED__;
+  const seeded = normalize(rawSeed);
+  if (seeded) model = seeded; else starterModel();
+  // Resolving canvasId, three cases:
+  //   1. seed carries one   -> use it (make-canvas.mjs writes one; most reliable)
+  //   2. seed without one   -> content fingerprint (plain text-substitution injection)
+  //   3. no seed at all     -> whatever id this file used last (manual JSON import)
+  // Never fall back to a bare uid(): that mints a new id on every load and the
+  // draft written last time becomes unreachable forever.
+  if (!model.canvasId) {
+    model.canvasId = seeded ? fingerprint(rawSeed) : (lastId() || uid('c'));
+  }
+  loadDraft();                 // a draft replaces model wholesale, id included
+  rememberId(model.canvasId);
+  if (!model.screens.length) starterModel();
+  selId = null;
+  render();
+  requestAnimationFrame(() => { measure(); renderFrame(); });
+}
+new ResizeObserver(() => layout()).observe(frameWrap);
+boot();
+</script>
+</body>
+</html>

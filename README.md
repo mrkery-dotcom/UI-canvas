@@ -1,0 +1,238 @@
+# UI Canvas
+
+![test](https://github.com/mrkery-dotcom/mrkery/actions/workflows/test.yml/badge.svg)
+
+**Before the AI writes your interface, it hands you a canvas. You drag the boxes. Then it writes the code.**
+
+An agent skill for building system UI — admin panels, consoles, dashboards, internal tools, multi-screen apps, anything with roles and states.
+
+[English](#what-this-is) · [中文](#中文说明)
+
+---
+
+## The problem
+
+The expensive part of AI-generated UI is not writing the code. It is **guessing wrong**.
+
+Ask for "an order management system" and the model will produce something. It will also silently decide, on your behalf: how many screens there are, what goes on each one, how much data each table shows, which role sees what, what the empty state looks like. Every one of those is a guess. When a guess is wrong you do not patch it — you redo the screen, and then the three screens that depended on it.
+
+Describing the layout in prose does not fix this, because prose is a terrible format for spatial decisions. Nobody knows what they want until they see a box in the wrong place.
+
+## What this is
+
+A skill that inserts one step before the code: the model draws a rough wireframe, **you drag it around in a real canvas**, and what comes back is an explicit contract — screens, coordinates, content, and your own notes as hard constraints. Then it writes the code against that.
+
+```
+your one-sentence brief
+        │
+        ▼
+   agent writes a seed          a ~1KB JSON wireframe draft — not a blank canvas
+        │
+        ▼
+   you open the canvas          single HTML file, no install, works offline
+   and drag things around       move, resize, add, annotate, multi-screen
+        │
+        ▼
+   you export JSON              one button, paste it back
+        │
+        ▼
+   agent emits a contract       screen map, layout, deduped components,
+                                state matrix, defaults you can veto
+        │
+        ▼
+   agent writes the code        and then walks your notes one by one as acceptance
+```
+
+![The canvas with an agent-seeded wireframe for an order management system](docs/canvas-desktop.png)
+
+*The agent seeds a draft; you drag it. Every block snaps to a 12-column grid, and the note field on the right is where you pin down what you have not decided yet.*
+
+## Why it is built this way
+
+**It draws first, so you do not stare at a blank canvas.** A blank canvas is a procrastination machine: most people cannot draw a good layout from nothing, so they stall. Editing a draft is a different and much easier task than producing one.
+
+**Grid snapping, not free drawing.** Every block snaps to a 12-column grid. A freely drawn picture is a picture; a snapped one is a spec that maps directly onto CSS Grid, flex rows, or absolutely positioned overlays. The tool is deliberately not a design tool — it is a layout negotiation tool.
+
+**Notes are the whole point.** Each block has a note field, and the skill tells the agent to write *declarative assumptions* there, never questions. "Defaults to time descending, amounts right-aligned" takes you two seconds to correct. "How would you like it sorted?" turns your canvas into a questionnaire. At the end, your notes become the acceptance checklist.
+
+**Defaults you can veto, not questions you must answer.** The canvas cannot express color, type, motion, microcopy, or empty states. Asking about each one would turn one canvas round-trip into twenty rounds of Q&A. Instead the agent commits to a specific value for each, **writes them all down**, and you scan the list and veto what is wrong. Ten seconds of scanning beats twenty questions.
+
+**Per-screen devices.** In one real system the field worker's screen is a phone and the manager's dashboard is a desktop. Device is a property of each screen, not of the project.
+
+![The same system's picking screen, laid out on a 4-column phone grid](docs/canvas-mobile.png)
+
+*Screen three of the same seed: the warehouse picking screen, on a 4-column phone grid. Same file, same export, different device per screen.*
+
+## Install
+
+A skill is a directory with a `SKILL.md`. Put this one wherever your agent looks for skills:
+
+| Agent | Typical location |
+|---|---|
+| Claude Code | `~/.claude/skills/ui-canvas/` |
+| DSH | `~/.agents/skills/ui-canvas/` |
+| Codex / other | `~/.agents/skills/ui-canvas/` or whatever your harness documents |
+
+```bash
+git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
+```
+
+The skill itself only relies on the `name` + `description` frontmatter fields, so it works with any harness that reads them. The browser canvas needs no installation of any kind; the seed-injection script needs Node 18+ (and there is a documented no-Node fallback).
+
+## Requirements
+
+- **The canvas:** nothing. One HTML file, zero dependencies, no network, no telemetry, no build step. Your wireframe is stored in your own browser's `localStorage`.
+- **The seed script:** Node 18+. Optional — you can inject the seed by hand with a text substitution.
+- **The tests:** Node 18+ and any Chromium-based browser.
+
+## Using it
+
+Just describe the system you want built. The skill triggers on its own. If you want to drive it deliberately:
+
+> Use ui-canvas. I'm building a warehouse inbound system for receiving clerks and a shift supervisor — clerks work on phones on the floor, the supervisor works at a desk.
+
+The canvas UI ships in English and Chinese. It follows the language the agent puts in the seed, then your browser.
+
+## What the canvas cannot express
+
+The skill is explicit that these must never be decided silently — they end up in the contract's "defaults you can veto" list:
+
+color and theming · typography and type scale · motion · microcopy · loading / empty / error / no-permission / over-limit states · responsive breakpoints · tech stack and component library · accessibility, i18n, time zones, currency formats · pagination and data-volume ceilings
+
+## Tests
+
+```bash
+node tests/lint.mjs     # 53 repo hygiene checks, no browser needed
+node tests/run.mjs      # 396 assertions in a headless browser
+```
+
+Both run on every push in CI (`.github/workflows/test.yml`) — you do not have to take the numbers above on faith. Neither suite installs anything: there are no dependencies to fetch.
+
+`tests/run.mjs` drives the real canvas in headless Chromium. Nothing is mocked: the probes dispatch genuine `PointerEvent`s and `KeyboardEvent`s at the shipped handlers and read the resulting model back. Five suites:
+
+- **contract** — export fidelity, seed round-trip, clamping, malformed input
+- **language** — resolution order and that every string follows it
+- **interaction** — drag, resize, snapping, edge clamping, undo, keyboard, per-screen device
+- **persistence** — drafts surviving a reload across all three `canvasId` resolution paths
+- **pipeline** — that `make-canvas.mjs` output actually drives the canvas, and that the CLI fails loudly on a bad seed
+
+`tests/lint.mjs` catches file-level drift the browser cannot see: a doc listing a block type the canvas no longer renders, a translation table missing a key, English-only files that picked up Chinese.
+
+See [`tests/README.md`](tests/README.md) for how the harness works and how to add a case.
+
+## Does it actually help?
+
+We ran it rather than asserting it. Three agents got the same deliberately thin brief
+— a small clinic system, four roles, mixed devices — and a fourth agent graded the
+results blind against a ten-item rubric, without being told which was which:
+
+| Deliverable | Setup | Score |
+|---|---|---|
+| **With skill** | the run that read `SKILL.md` and worked the process | **20 / 20** |
+| Baseline | told the brief was thin and that handling the gaps was being judged | 18 / 20 |
+| Baseline | the brief and nothing else | 18 / 20 |
+
+**Read that as a direction, not a measurement.** One run per condition, one grader.
+Nothing here supports a claim like "11% better".
+
+The more useful finding is *where* the points moved, because eight of the ten items
+scored full marks for **all three** documents. A capable model with no skill at all
+already produced enumerated screens with roles and moments, concrete layouts, a
+written list of the defaults it had chosen, a deduplicated component set, real role
+differences, and a phased plan with acceptance criteria. The skill's measurable edge
+was narrower than that, and specific:
+
+- **State coverage.** The skill mandates a state matrix — loading, empty, error,
+  no-permission, over-limit, per interactive block. Only the with-skill run covered
+  all five for every block. One baseline wrote five numbered rules for a tablet
+  losing wifi mid-entry and never once wrote down what an empty queue looks like.
+- **Restraint.** Both baselines escalated their own inventions — a mandatory note to
+  close an encounter, a printed clinical summary, a settings surface the clinic never
+  asked for — into binding acceptance criteria. The with-skill run flagged its
+  inventions as deletable and carried an explicit not-built list.
+
+The with-skill deliverable was also the **shortest** of the three, so the win is not
+an artifact of writing more.
+
+The method, the rubric, the raw deliverables, the metrics that could not be obtained,
+and **two mistakes we made running it** are all in [`eval/`](eval/README.md).
+
+## Limitations, stated plainly
+
+- **Geometry is tested by synthetic events, not by a human hand.** The snapping math, clamping, and undo stack are covered. How the drag *feels* — whether the snap threshold is too sticky — has not been through usability testing.
+- **The canvas is low fidelity on purpose.** It settles layout, screen division, density, and content. It says nothing about how the result looks.
+- **The evaluation is one run per condition.** Blind-graded, but n=1, and the margin
+  was two points. It shows where the skill helps — state coverage and restraint — and
+  it shows that a good model already handles the rest without it. See [`eval/`](eval/README.md).
+- **It is aimed at multi-screen systems.** For a single component or a one-screen page, the canvas costs more attention than it saves, and the skill says so.
+
+## 中文说明
+
+**在 AI 动手写界面之前，先给你一张画布。你拖框，它再写代码。**
+
+适用于后台管理系统、控制台、数据看板、内部工具、多屏应用——凡是有角色差异和状态分支的系统界面。
+
+### 它解决什么
+
+AI 写界面最贵的部分不是写代码，是**猜错**。
+
+你说"做个订单管理系统"，模型会给你一版。同时它也会替你默默决定：一共几屏、每屏放什么、表格显示多少数据、哪个角色看到什么、空的时候长什么样。每一条都是猜测。猜错的时候你不是打补丁，你是重做那一屏——以及依赖它的另外三屏。
+
+用文字描述布局解决不了这个问题，因为文字是表达空间决策最糟糕的格式。**没看到框放错位置之前，没人知道自己想要什么。**
+
+### 怎么工作
+
+1. 你说一句需求
+2. AI 先画一版粗糙线框（约 1KB 的 seed），**不是给你一张空白画布**——空白画布是拖延机器，多数人画不出来，改一版草稿则容易得多
+3. 你打开画布拖拽：移动、改尺寸、加块、写备注、加屏幕，每块独立选设备（手机/平板/桌面）
+4. 点「导出 JSON」，粘回对话
+5. AI 产出一份**契约**：屏幕地图、布局、跨屏去重的组件清单、状态矩阵，以及一份「我将采用的默认值（你可以否决）」
+6. AI 按契约写代码，最后拿你写的每条备注逐条验收
+
+### 三个关键设计
+
+**网格吸附，不是自由绘制。** 所有块吸附到 12 列网格。自由画出来的是一张画；吸附出来的坐标能直接映射成 CSS Grid 或 flex 布局。它是布局谈判工具，不是设计工具。
+
+**备注是核心。** 每个块有备注字段。skill 要求 AI 在这里写**陈述句假设，不写问句**——"默认按时间倒序，金额右对齐"你两秒就能改成想要的；"你希望怎么排序？"会把画布变成问卷。最后这些备注就是验收清单。
+
+**默认可否决，而不是逐个提问。** 画布表达不了颜色、字体、动效、微文案、空状态。逐个问你会把一次画布往返变成二十轮问答。所以 AI 按专业判断定好每一项、**全部写出来**，你扫一眼否决不对的。
+
+### 安装
+
+把仓库克隆到你的 agent 读 skill 的目录：
+
+```bash
+git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
+```
+
+Claude Code 用 `~/.claude/skills/ui-canvas/`。skill 只依赖 `name` + `description` 两个 frontmatter 字段，任何读它们的 harness 都能用。
+
+**依赖**：画布本体零依赖、零网络、零遥测，单文件离线可用，数据存在你自己浏览器的 localStorage 里。注入 seed 的脚本需要 Node 18+，另有免 Node 的文本替换降级做法。
+
+界面语言支持中英双语，跟随对话语言（`seed.meta.lang`）或浏览器设置：
+
+![中文界面](docs/canvas-zh.png)
+
+### 画布表达不了的
+
+这些在契约里必须显式列出，不许静默决定：颜色与主题 · 字体与字号阶梯 · 动效 · 微文案 · 加载/空/错误/无权限/超量状态 · 响应式断点 · 技术栈与组件库 · 无障碍与国际化 · 分页与数据量上限
+
+### 测试
+
+```bash
+node tests/lint.mjs     # 仓库卫生检查，不需要浏览器
+node tests/run.mjs      # 374 条断言，无头浏览器
+```
+
+测试不 mock 任何东西：探针向真实事件处理器派发 `PointerEvent` / `KeyboardEvent`，再把模型读回来。四个套件覆盖导出契约保真度、语言解析、拖拽手势、草稿持久化。
+
+### 已知边界
+
+- **几何靠合成事件验证，没有经过人手体验测试。** 吸附数学、边界钳制、撤销栈都覆盖了；拖起来"手感"如何（吸附阈值会不会太粘）没测过。
+- **画布是刻意低保真的。** 它敲定布局、分屏、密度、内容，不决定成品长什么样。
+- **skill 指令本身没做过 A/B 基准测试**——省返工的机制是推理出来的，不是测出来的。如果你做了这个实验，非常欢迎分享结果。
+- **它面向多屏系统。** 单个组件或单屏小页面，画布的注意力成本超过收益，skill 里写明了这一点。
+
+## License
+
+MIT
