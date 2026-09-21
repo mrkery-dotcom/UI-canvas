@@ -1,0 +1,7 @@
+interface:
+  display_name: "UI Canvas"
+  short_description: "Agree on system UI layout before writing code"
+  default_prompt: "Use $ui-canvas to turn this system request into a draggable wireframe contract before writing UI code."
+
+policy:
+  allow_implicit_invocation: true

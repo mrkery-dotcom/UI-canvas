@@ -71,9 +71,14 @@ A skill is a directory with a `SKILL.md`. Put this one wherever your agent looks
 |---|---|
 | Claude Code | `~/.claude/skills/ui-canvas/` |
 | DSH | `~/.agents/skills/ui-canvas/` |
-| Codex / other | `~/.agents/skills/ui-canvas/` or whatever your harness documents |
+| Codex | `$CODEX_HOME/skills/ui-canvas/` (default: `~/.codex/skills/ui-canvas/`) |
+| Other agents | Whatever location your harness documents |
 
 ```bash
+# Codex
+git clone https://github.com/mrkery-dotcom/mrkery.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
+
+# DSH
 git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
 ```
 
@@ -102,7 +107,7 @@ color and theming · typography and type scale · motion · microcopy · loading
 ## Tests
 
 ```bash
-node tests/lint.mjs     # 53 repo hygiene checks, no browser needed
+node tests/lint.mjs     # 73 repo hygiene checks, no browser needed
 node tests/run.mjs      # 396 assertions in a headless browser
 ```
 
@@ -199,9 +204,13 @@ AI 写界面最贵的部分不是写代码，是**猜错**。
 
 ### 安装
 
-把仓库克隆到你的 agent 读 skill 的目录：
+把仓库克隆到你的 agent 读取 skill 的目录：
 
 ```bash
+# Codex
+git clone https://github.com/mrkery-dotcom/mrkery.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
+
+# DSH
 git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
 ```
 
@@ -221,10 +230,10 @@ Claude Code 用 `~/.claude/skills/ui-canvas/`。skill 只依赖 `name` + `descri
 
 ```bash
 node tests/lint.mjs     # 仓库卫生检查，不需要浏览器
-node tests/run.mjs      # 374 条断言，无头浏览器
+node tests/run.mjs      # 396 条断言，无头浏览器
 ```
 
-测试不 mock 任何东西：探针向真实事件处理器派发 `PointerEvent` / `KeyboardEvent`，再把模型读回来。四个套件覆盖导出契约保真度、语言解析、拖拽手势、草稿持久化。
+测试不 mock 任何东西：探针向真实事件处理器派发 `PointerEvent` / `KeyboardEvent`，再把模型读回来。五个套件覆盖导出契约保真度、语言解析、拖拽手势、草稿持久化和 CLI 管线。
 
 ### 已知边界
 

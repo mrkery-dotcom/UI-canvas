@@ -5,7 +5,7 @@ browser. Nothing is mocked — the probes dispatch genuine `PointerEvent`s and
 `KeyboardEvent`s at the shipped handlers, then read the resulting model back out
 and compare it against the exported JSON contract.
 
-A separate `lint.mjs` adds 53 file-level checks that need no browser at all.
+A separate `lint.mjs` adds 73 file-level checks that need no browser at all.
 
 ```bash
 node tests/run.mjs                      # everything
@@ -18,7 +18,7 @@ Exit code is `0` only when every assertion passes. Requires Node 18+ and any
 Chromium-based browser (Chrome, Chromium, or Edge). The runner finds one
 automatically; override with `--browser` or the `CHROME_PATH` environment variable.
 
-## Why these four suites
+## Why these five suites
 
 The canvas is a single HTML file with no build step and no dependencies, which
 makes it easy to eyeball and easy to break silently. Each suite covers a different
