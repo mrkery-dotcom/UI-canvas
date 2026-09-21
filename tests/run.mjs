@@ -11,7 +11,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findBrowser, runPage, extractResults, probeBrowser } from './lib/browser.mjs';
+import {
+  findBrowser, runPage, extractResults, probeBrowser, pickHeadless,
+} from './lib/browser.mjs';
 import { loadCanvas } from './lib/canvas.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -66,16 +68,29 @@ if (!probe.ok) {
   process.exit(2);
 }
 
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-canvas-tests-'));
+const headless = pickHeadless(browser, tmpRoot);
+if (!headless.ok) {
+  console.error('Found a browser at ' + browser + ' but its deferred scripts did not run.\n'
+    + '  tried: ' + headless.tried.join(', ') + '\n'
+    + '\nThe test probes depend on requestAnimationFrame and setTimeout running before\n'
+    + 'Chrome dumps the DOM. Check that virtual time is available in this browser.');
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
+  process.exit(2);
+}
+
 let canvas;
 try {
   canvas = loadCanvas(CANVAS);
 } catch (e) {
   console.error(e.message);
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
   process.exit(2);
 }
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-canvas-tests-'));
 if (!quiet) console.log('browser : ' + browser + '  [' + probe.version + ']');
+if (!quiet) console.log('headless: ' + headless.variant + (headless.tried.length
+  ? '  (fallbacks: ' + headless.tried.join(', ') + ')' : ''));
 if (!quiet) console.log('canvas  : ' + CANVAS + '\ntmp     : ' + tmpRoot + '\n');
 
 let totalPass = 0, totalCount = 0, failedCases = 0, crashed = 0;
@@ -108,6 +123,7 @@ for (const name of suites) {
 
     const run = runPage(browser, file, {
       profileDir, query: c.query || '', windowSize: c.windowSize || '1500,1000',
+      headless: headless.variant,
     });
     const results = extractResults(run.dom);
 
@@ -156,8 +172,9 @@ const failed = totalPass !== totalCount || crashed > 0 || totalCount === 0;
 // not. Emitting the failures as workflow commands is what makes a red CI run
 // diagnosable from outside without logging in.
 if (failed && process.env.GITHUB_ACTIONS) {
-  console.log('::error::ui-canvas tests failed: ' + (totalCount - totalPass) + '/' + totalCount
-    + ' assertions, ' + crashed + ' case(s) never ran');
+  console.log('::error::ui-canvas tests failed: '
+    + (totalCount - totalPass) + ' failed / ' + totalCount + ' assertions, '
+    + crashed + ' case(s) never ran');
   for (const f of failures.slice(0, 10)) console.log('::error::' + f);
 }
 

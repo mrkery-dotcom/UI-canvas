@@ -71,7 +71,10 @@ export const probeEpilogue = `
 /** Wrap a probe body in the preamble/epilogue and a try/catch that still reports. */
 export function probe(body) {
   return `(function () {
+  var done = false;
   function run() {
+    if (done) return;
+    done = true;
 ${probePreamble}
     try {
 ${body}
@@ -80,9 +83,16 @@ ${body}
     }
 ${probeEpilogue}
   }
-  // Defer past the first layout pass. boot() re-measures and re-renders inside a
+  // Defer past the first layout pass: boot() re-measures and re-renders inside a
   // requestAnimationFrame, so a probe reading geometry synchronously would see
-  // pre-layout values (stale --colW, unsized frame) rather than what the user gets.
+  // pre-layout values rather than what the user gets.
+  //
+  // Both triggers are needed. requestAnimationFrame is the correct one, but it does
+  // not fire in every headless configuration — when it does not, a probe built on it
+  // alone silently produces no results at all, which is the least debuggable failure
+  // this harness can have. The timer is the backstop, and the guard makes whichever
+  // arrives first the only one that runs.
   requestAnimationFrame(function () { setTimeout(run, 0); });
+  setTimeout(run, 60);
 })();`;
 }

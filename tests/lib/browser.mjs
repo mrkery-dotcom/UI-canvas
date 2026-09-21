@@ -70,8 +70,41 @@ function sandboxArgs() {
 }
 
 // `--headless=new` is the modern flag; older builds only understand `--headless`.
-// Try the modern one and fall back, rather than failing with an empty page.
 const HEADLESS_VARIANTS = [['--headless=new'], ['--headless']];
+
+/**
+ * Decide once which headless flag actually works here, by rendering a page whose
+ * only job is to exercise the deferred-script pattern the probes depend on: either
+ * requestAnimationFrame or a timer appends a marker.
+ *
+ * Per-case fallback on "empty DOM" is not enough, because the interesting failure is
+ * a page that renders fine but whose deferred script never runs — that produces a
+ * full DOM and zero results. Better to find out once, before running every case.
+ */
+export function pickHeadless(browser, workDir) {
+  fs.mkdirSync(workDir, { recursive: true });
+  const probeFile = path.join(workDir, '__headless-probe.html');
+  fs.writeFileSync(probeFile, '<!doctype html><html><body><script>'
+    + 'var done=false;function run(){if(done)return;done=true;'
+    + 'var d=document.createElement("div");d.id="RAF_AND_TIMER_OK";document.body.appendChild(d);}'
+    + 'requestAnimationFrame(function(){setTimeout(run,0);});setTimeout(run,60);'
+    + '<' + '/script></body></html>', 'utf8');
+
+  const url = pathToFileURL(probeFile).href;
+  const tried = [];
+  for (const variant of HEADLESS_VARIANTS) {
+    const r = spawnCaptured(browser, [
+      ...variant, ...COMMON_ARGS, ...sandboxArgs(),
+      '--user-data-dir=' + path.join(workDir, '__headless-probe'),
+      '--virtual-time-budget=3000', '--dump-dom', url,
+    ], workDir, 30000);
+    if (r.dom.includes('RAF_AND_TIMER_OK')) {
+      return { ok: true, variant: variant[0], tried };
+    }
+    tried.push(variant[0] + ' (dom ' + r.dom.length + ' bytes, status ' + r.status + ')');
+  }
+  return { ok: false, variant: HEADLESS_VARIANTS[0][0], tried };
+}
 
 function spawnCaptured(browser, args, dir, timeoutMs) {
   const outFile = path.join(dir, '__stdout.txt');
@@ -124,24 +157,19 @@ export function probeBrowser(browser) {
  */
 export function runPage(browser, filePath, opts = {}) {
   const {
-    profileDir, query = '', virtualTimeMs = 5000, windowSize = '1500,1000', timeoutMs = 60000,
+    profileDir, query = '', virtualTimeMs = 5000, windowSize = '1500,1000',
+    timeoutMs = 60000, headless = HEADLESS_VARIANTS[0][0],
   } = opts;
   fs.mkdirSync(profileDir, { recursive: true });
   const url = pathToFileURL(filePath).href + query;
 
-  let last = null;
-  for (const headless of HEADLESS_VARIANTS) {
-    const args = [
-      ...headless, ...COMMON_ARGS, ...sandboxArgs(),
-      '--user-data-dir=' + profileDir,
-      '--virtual-time-budget=' + virtualTimeMs,
-      '--window-size=' + windowSize,
-      '--dump-dom', url,
-    ];
-    last = spawnCaptured(browser, args, profileDir, timeoutMs);
-    if (last.dom.trim()) return last;   // got a page; no need for the fallback flag
-  }
-  return last;
+  return spawnCaptured(browser, [
+    headless, ...COMMON_ARGS, ...sandboxArgs(),
+    '--user-data-dir=' + profileDir,
+    '--virtual-time-budget=' + virtualTimeMs,
+    '--window-size=' + windowSize,
+    '--dump-dom', url,
+  ], profileDir, timeoutMs);
 }
 
 /** Pull the JSON result array the in-page probe appends to <div id="TESTOUT">. */
