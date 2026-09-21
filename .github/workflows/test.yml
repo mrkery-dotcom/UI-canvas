@@ -9,16 +9,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Ubuntu 23.10+ restricts unprivileged user namespaces and Chrome's own sandbox
+      # depends on them, so headless Chrome will not start on the runner without this.
+      # It is a real downgrade, which is why it lives here and not in the runner code:
+      # a laptop keeps the sandbox, CI opts out of it.
+      UI_CANVAS_NO_SANDBOX: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
 
-      # No install step: the repo declares no dependencies, so `npm ci` would be
-      # noise. If this ever fails with a missing module, something got added by
-      # accident — tests/lint.mjs asserts the dependency lists stay empty.
+      # There is deliberately no install step: the repo declares no dependencies, so
+      # `npm ci` would be noise. If this ever fails with a missing module, something
+      # got added by accident — tests/lint.mjs asserts the dependency lists stay empty.
 
       - name: Repo hygiene
         run: node tests/lint.mjs
@@ -26,6 +32,5 @@ jobs:
       - name: Canvas behaviour (headless Chromium)
         run: node tests/run.mjs
 
-      # Ubuntu runners ship Chrome at /usr/bin/google-chrome, which is the first
-      # path tests/lib/browser.mjs tries on Linux. If the browser is ever missing,
-      # the runner exits 2 with an explicit message rather than a confusing failure.
+      # Failures are emitted as GitHub annotations by tests/run.mjs, so a red run is
+      # diagnosable without authenticating to read the full log.

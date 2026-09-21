@@ -5,6 +5,7 @@
 // sandboxed environments (EPERM on named pipes); file redirection also avoids
 // maxBuffer limits on large DOM dumps.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -51,46 +52,96 @@ export function findBrowser(explicit) {
   return null;
 }
 
+const COMMON_ARGS = [
+  '--disable-gpu',
+  '--no-first-run',
+  '--no-default-browser-check',
+  // Containers ship a tiny /dev/shm and Chrome crashes when it runs out.
+  '--disable-dev-shm-usage',
+];
+
+// Chrome's own sandbox needs unprivileged user namespaces. Ubuntu 23.10+ and several
+// container runtimes restrict those by default, and then headless Chrome does not
+// start at all — which is exactly the situation on modern CI runners. Disabling the
+// sandbox is a genuine downgrade, so it stays opt-in: the workflow sets the variable,
+// local runs keep the sandbox on.
+function sandboxArgs() {
+  return process.env.UI_CANVAS_NO_SANDBOX === '1' ? ['--no-sandbox'] : [];
+}
+
+// `--headless=new` is the modern flag; older builds only understand `--headless`.
+// Try the modern one and fall back, rather than failing with an empty page.
+const HEADLESS_VARIANTS = [['--headless=new'], ['--headless']];
+
+function spawnCaptured(browser, args, dir, timeoutMs) {
+  const outFile = path.join(dir, '__stdout.txt');
+  const errFile = path.join(dir, '__stderr.txt');
+  const fdOut = fs.openSync(outFile, 'w');
+  const fdErr = fs.openSync(errFile, 'w');
+  let status = null, timedOut = false, spawnError = null;
+  try {
+    const res = spawnSync(browser, args, { stdio: ['ignore', fdOut, fdErr], timeout: timeoutMs });
+    status = res.status;
+    timedOut = !!(res.error && res.error.code === 'ETIMEDOUT');
+    spawnError = res.error ? res.error.message : null;
+  } finally {
+    fs.closeSync(fdOut);
+    fs.closeSync(fdErr);
+  }
+  return {
+    status,
+    timedOut,
+    spawnError,
+    argLine: args.join(' '),
+    dom: fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '',
+    stderr: fs.existsSync(errFile) ? fs.readFileSync(errFile, 'utf8') : '',
+  };
+}
+
+/** Can this browser actually start? Distinguishes "not installed" from "will not run". */
+export function probeBrowser(browser) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-canvas-probe-'));
+  try {
+    const r = spawnCaptured(browser, ['--version'], dir, 20000);
+    const first = (r.dom || '').trim().split(/\r?\n/)[0] || '';
+    // Edge on a non-English Windows writes its version string in the system code page,
+    // which arrives here as mojibake. Keep it readable rather than printing noise.
+    const clean = first.replace(/[^\x20-\x7E]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return {
+      ok: !!first || r.status === 0,
+      version: clean || '(version output not readable)',
+      status: r.status,
+      stderr: r.stderr.slice(0, 400),
+    };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /**
  * Load a page headlessly and return its serialized DOM.
- * `url` is a plain filesystem path; an optional query string is appended.
+ * `filePath` is a filesystem path; an optional query string is appended.
  */
 export function runPage(browser, filePath, opts = {}) {
   const {
     profileDir, query = '', virtualTimeMs = 5000, windowSize = '1500,1000', timeoutMs = 60000,
   } = opts;
   fs.mkdirSync(profileDir, { recursive: true });
+  const url = pathToFileURL(filePath).href + query;
 
-  const outFile = path.join(profileDir, '__stdout.html');
-  const errFile = path.join(profileDir, '__stderr.txt');
-  const fdOut = fs.openSync(outFile, 'w');
-  const fdErr = fs.openSync(errFile, 'w');
-
-  const args = [
-    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--user-data-dir=' + profileDir,
-    '--virtual-time-budget=' + virtualTimeMs,
-    '--window-size=' + windowSize,
-    '--dump-dom',
-    pathToFileURL(filePath).href + query,
-  ];
-
-  let status = null, timedOut = false;
-  try {
-    const res = spawnSync(browser, args, { stdio: ['ignore', fdOut, fdErr], timeout: timeoutMs });
-    status = res.status;
-    timedOut = res.error && res.error.code === 'ETIMEDOUT';
-  } finally {
-    fs.closeSync(fdOut);
-    fs.closeSync(fdErr);
+  let last = null;
+  for (const headless of HEADLESS_VARIANTS) {
+    const args = [
+      ...headless, ...COMMON_ARGS, ...sandboxArgs(),
+      '--user-data-dir=' + profileDir,
+      '--virtual-time-budget=' + virtualTimeMs,
+      '--window-size=' + windowSize,
+      '--dump-dom', url,
+    ];
+    last = spawnCaptured(browser, args, profileDir, timeoutMs);
+    if (last.dom.trim()) return last;   // got a page; no need for the fallback flag
   }
-
-  return {
-    status,
-    timedOut,
-    dom: fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '',
-    stderr: fs.existsSync(errFile) ? fs.readFileSync(errFile, 'utf8') : '',
-  };
+  return last;
 }
 
 /** Pull the JSON result array the in-page probe appends to <div id="TESTOUT">. */

@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findBrowser, runPage, extractResults } from './lib/browser.mjs';
+import { findBrowser, runPage, extractResults, probeBrowser } from './lib/browser.mjs';
 import { loadCanvas } from './lib/canvas.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +53,19 @@ if (!browser) {
   process.exit(2);
 }
 
+// A browser that exists but will not start is a different problem from one that is
+// missing, and the two have different fixes. Check before running 17 cases against it.
+const probe = probeBrowser(browser);
+if (!probe.ok) {
+  console.error('Found a browser at ' + browser + ' but it would not start.\n'
+    + '  exit status: ' + probe.status + '\n'
+    + (probe.stderr ? '  ' + probe.stderr.trim().split(/\r?\n/)[0] + '\n' : '')
+    + '\nOn Ubuntu 23.10+ and in many containers, Chrome cannot start its sandbox because\n'
+    + 'unprivileged user namespaces are restricted. Set UI_CANVAS_NO_SANDBOX=1 to run\n'
+    + 'without it (a real downgrade, acceptable in CI, not recommended on a laptop).');
+  process.exit(2);
+}
+
 let canvas;
 try {
   canvas = loadCanvas(CANVAS);
@@ -62,7 +75,8 @@ try {
 }
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-canvas-tests-'));
-if (!quiet) console.log('browser : ' + browser + '\ncanvas  : ' + CANVAS + '\ntmp     : ' + tmpRoot + '\n');
+if (!quiet) console.log('browser : ' + browser + '  [' + probe.version + ']');
+if (!quiet) console.log('canvas  : ' + CANVAS + '\ntmp     : ' + tmpRoot + '\n');
 
 let totalPass = 0, totalCount = 0, failedCases = 0, crashed = 0;
 const failures = [];
@@ -101,8 +115,12 @@ for (const name of suites) {
       crashed++;
       console.log('  XX  ' + c.desc + '  — no results (page never reported). '
         + (run.timedOut ? 'timed out. ' : '') + 'stdout bytes: ' + run.dom.length);
-      const firstErr = (run.stderr || '').split(/\r?\n/).filter(l => /ERROR|Uncaught|SyntaxError/.test(l))[0];
-      if (firstErr) console.log('        ' + firstErr.trim().slice(0, 200));
+      if (run.spawnError) console.log('        spawn : ' + run.spawnError);
+      console.log('        args  : ' + run.argLine);
+      const errLines = (run.stderr || '').split(/\r?\n/).filter(Boolean).slice(0, 4);
+      for (const l of errLines) console.log('        stderr: ' + l.trim().slice(0, 220));
+      if (!errLines.length) console.log('        stderr: (empty — the process produced nothing at all)');
+      failures.push(suite.name + ' / ' + c.desc + ' / never reported results');
       continue;
     }
 
@@ -131,4 +149,16 @@ console.log('  ' + totalPass + ' / ' + totalCount + ' assertions passed'
   + (failedCases ? '   (' + failedCases + ' case(s) with failures)' : '')
   + (crashed ? '   (' + crashed + ' case(s) never ran)' : ''));
 console.log('════════════════════════════════════════');
-process.exit(totalPass === totalCount && crashed === 0 && totalCount > 0 ? 0 : 1);
+
+const failed = totalPass !== totalCount || crashed > 0 || totalCount === 0;
+
+// Under GitHub Actions the full log needs authentication to read, but annotations do
+// not. Emitting the failures as workflow commands is what makes a red CI run
+// diagnosable from outside without logging in.
+if (failed && process.env.GITHUB_ACTIONS) {
+  console.log('::error::ui-canvas tests failed: ' + (totalCount - totalPass) + '/' + totalCount
+    + ' assertions, ' + crashed + ' case(s) never ran');
+  for (const f of failures.slice(0, 10)) console.log('::error::' + f);
+}
+
+process.exit(failed ? 1 : 0);
