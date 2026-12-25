@@ -1,11 +1,11 @@
 # Tests
 
-396 assertions across five suites, driving the real canvas in a headless Chromium
+417 assertions across five suites, driving the real canvas in a headless Chromium
 browser. Nothing is mocked — the probes dispatch genuine `PointerEvent`s and
 `KeyboardEvent`s at the shipped handlers, then read the resulting model back out
 and compare it against the exported JSON contract.
 
-A separate `lint.mjs` adds 85 file-level checks that need no browser at all.
+A separate `lint.mjs` adds 87 file-level checks that need no browser at all.
 
 ```bash
 node tests/run.mjs                      # everything
@@ -28,7 +28,7 @@ way it can break without anyone noticing:
 |---|---|---|
 | `contract` | Export fidelity, seed round-trip, clamping, malformed input, rendering | The exported JSON is the actual product — it is what the agent reads. If it drifts from what the user drew, everything downstream is wrong. |
 | `language` | Resolution order (`?lang=` → `meta.lang` → browser → English) and that every string follows it | A half-translated UI is worse than a monolingual one. Also catches UI copy leaking into the exported contract. |
-| `interaction` | Drag, resize, grid snapping, edge clamping, undo, keyboard, palette drop, per-screen device | Geometry bugs are invisible in a screenshot and survive code review. |
+| `interaction` | Drag, resize, fine/major grid snapping, edge clamping, undo, keyboard, palette drop, and desktop/tablet/Android/iPhone device switching | Geometry and platform-chrome bugs are invisible in a screenshot and survive code review. |
 | `persistence` | Drafts surviving a reload across all three `canvasId` resolution paths | The worst failure mode: nothing errors, the page just comes up empty and the user's work is gone. |
 | `pipeline` | That running `make-canvas.mjs` produces a file the canvas actually loads, and that the CLI exits non-zero with a specific message on a bad seed | Every other suite injects a seed with its own helper, so the script the skill tells the agent to run would otherwise never be exercised. |
 

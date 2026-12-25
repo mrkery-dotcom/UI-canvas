@@ -9,13 +9,13 @@
 import { buildPage, probe } from '../lib/canvas.mjs';
 
 const mkSeed = (title, extra) => Object.assign({
-  version: 1,
+  version: 2,
   meta: { title, device: 'desktop', lang: 'en', rowHeight: 32, gap: 6, userNotes: '' },
   screens: [{
     id: 's1', name: 'S1', note: '', device: 'desktop',
     blocks: [
-      { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 12, h: 2 },
-      { id: 'b2', type: 'table', label: 'Orders', x: 0, y: 2, w: 8, h: 8 },
+      { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 24, h: 2 },
+      { id: 'b2', type: 'table', label: 'Orders', x: 0, y: 2, w: 16, h: 8 },
     ],
   }],
 }, extra || {});
@@ -25,13 +25,13 @@ const seedNoIdA = mkSeed('No id A');
 const seedNoIdB = mkSeed('No id B');
 
 const IMPORT_PAYLOAD = JSON.stringify({
-  version: 1,
+  version: 2,
   meta: { title: 'Imported', device: 'desktop', lang: 'en', rowHeight: 32, gap: 6, userNotes: '' },
   screens: [{
     id: 's1', name: 'S1', note: '', device: 'desktop',
     blocks: [
-      { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 12, h: 2 },
-      { id: 'b2', type: 'table', label: 'Orders', x: 0, y: 2, w: 8, h: 8 },
+      { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 24, h: 2 },
+      { id: 'b2', type: 'table', label: 'Orders', x: 0, y: 2, w: 16, h: 8 },
     ],
   }],
 });
@@ -91,33 +91,33 @@ export default {
           document.querySelector('#ioLoad').click();
           ok('malformed JSON leaves the canvas untouched', JSON.stringify(model.screens) === before);
           document.querySelector('#dlgClose').click();
-        ` + editProbe(4, 'Edited after import')),
+        ` + editProbe(5, 'Edited after import')),
       }),
     },
     {
       id: '02-import-reload',
       desc: 'reopen the bare template: the imported draft comes back',
-      html: buildPage(canvas, { navLang: 'en-US', probe: probe(restoreProbe(4, 'Edited after import')) }),
+      html: buildPage(canvas, { navLang: 'en-US', probe: probe(restoreProbe(5, 'Edited after import')) }),
     },
     {
       id: '03-explicit-id-edit',
       desc: 'seed with an explicit canvasId, then edit',
-      html: buildPage(canvas, { seed: seedExplicit, navLang: 'en-US', probe: probe(editProbe(6, 'Edited with explicit id')) }),
+      html: buildPage(canvas, { seed: seedExplicit, navLang: 'en-US', probe: probe(editProbe(7, 'Edited with explicit id')) }),
     },
     {
       id: '04-explicit-id-reload',
       desc: 'reopen a seed with an explicit canvasId: the draft comes back',
-      html: buildPage(canvas, { seed: seedExplicit, navLang: 'en-US', probe: probe(restoreProbe(6, 'Edited with explicit id')) }),
+      html: buildPage(canvas, { seed: seedExplicit, navLang: 'en-US', probe: probe(restoreProbe(7, 'Edited with explicit id')) }),
     },
     {
       id: '05-fingerprint-edit',
       desc: 'seed with no canvasId (text-substitution injection path), then edit',
-      html: buildPage(canvas, { seed: seedNoIdA, navLang: 'en-US', probe: probe(editProbe(7, 'Edited via fingerprint')) }),
+      html: buildPage(canvas, { seed: seedNoIdA, navLang: 'en-US', probe: probe(editProbe(9, 'Edited via fingerprint')) }),
     },
     {
       id: '06-fingerprint-reload',
       desc: 'reopen that identical seed: the draft comes back under the same fingerprint',
-      html: buildPage(canvas, { seed: seedNoIdA, navLang: 'en-US', probe: probe(restoreProbe(7, 'Edited via fingerprint')) }),
+      html: buildPage(canvas, { seed: seedNoIdA, navLang: 'en-US', probe: probe(restoreProbe(9, 'Edited via fingerprint')) }),
     },
     {
       id: '07-fingerprint-isolation',

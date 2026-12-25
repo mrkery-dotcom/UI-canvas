@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "ui-canvas",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Agree on a system UI layout with a draggable wireframe before writing code.",
       "source": {
         "source": "local",

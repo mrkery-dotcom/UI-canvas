@@ -49,13 +49,13 @@ your one-sentence brief
 
 ![The canvas with an agent-seeded wireframe for an order management system](docs/canvas-desktop.png)
 
-*The agent seeds a draft; you drag it. Every block snaps to a 12-column grid, and the note field on the right is where you pin down what you have not decided yet.*
+*The agent seeds a draft; you drag it. Every block snaps to a fine grid with stronger major guides, and the note field on the right is where you pin down what you have not decided yet.*
 
 ## Why it is built this way
 
 **It draws first, so you do not stare at a blank canvas.** A blank canvas is a procrastination machine: most people cannot draw a good layout from nothing, so they stall. Editing a draft is a different and much easier task than producing one.
 
-**Grid snapping, not free drawing.** Every block snaps to a 12-column grid. A freely drawn picture is a picture; a snapped one is a spec that maps directly onto CSS Grid, flex rows, or absolutely positioned overlays. The tool is deliberately not a design tool — it is a layout negotiation tool.
+**Two-level snapping, not free drawing.** Desktop uses 24 fine columns grouped into 12 major columns, tablet uses 16 into 8, and Android and iPhone each use 8 into 4. Blocks can take a half-major-column position, while the stronger guides keep the layout readable. A freely drawn picture is a picture; a snapped one is a spec that maps directly onto CSS Grid, flex rows, or absolutely positioned overlays.
 
 **Notes are the whole point.** Each block has a note field, and the skill tells the agent to write *declarative assumptions* there, never questions. "Defaults to time descending, amounts right-aligned" takes you two seconds to correct. "How would you like it sorted?" turns your canvas into a questionnaire. At the end, your notes become the acceptance checklist.
 
@@ -63,9 +63,13 @@ your one-sentence brief
 
 **Per-screen devices.** In one real system the field worker's screen is a phone and the manager's dashboard is a desktop. Device is a property of each screen, not of the project.
 
-![The same system's picking screen, laid out on a 4-column phone grid](docs/canvas-mobile.png)
+![The same system's picking screen, laid out on a fine phone grid](docs/canvas-mobile.png)
 
-*Screen three of the same seed: the warehouse picking screen, on a 4-column phone grid. Same file, same export, different device per screen.*
+*Screen three of the same seed: the warehouse picking screen, now shown in an Android phone frame with 8 fine columns grouped into 4 major columns. iPhone has its own device treatment and width.*
+
+![The picking screen in an iPhone frame with its own status and home indicators](docs/canvas-iphone.png)
+
+*The Android and iPhone presets are separate per-screen devices: different viewport widths, bezels, camera treatment, and gesture indicators, while both use the smaller 8-fine-column grid.*
 
 **Evidence before defaults.** If the product already exists, the agent inspects its routes, models, permissions, components, and tokens before drawing. For a net-new product, it studies two or three relevant reference screens and records which structural decisions it borrowed and which patterns it rejects. References are evidence, not templates.
 
@@ -128,8 +132,8 @@ color and theming · typography and type scale · motion · microcopy · loading
 ## Tests
 
 ```bash
-node tests/lint.mjs     # 85 repo hygiene checks, no browser needed
-node tests/run.mjs      # 396 assertions in a headless browser
+node tests/lint.mjs     # 87 repo hygiene checks, no browser needed
+node tests/run.mjs      # 417 assertions in a headless browser
 ```
 
 Both run on every push in CI (`.github/workflows/test.yml`) — you do not have to take the numbers above on faith. Neither suite installs anything: there are no dependencies to fetch.
@@ -210,7 +214,7 @@ AI 写界面最贵的部分不是写代码，是**猜错**。
 
 1. 你说一句需求
 2. AI 先画一版粗糙线框（约 1KB 的 seed），**不是给你一张空白画布**——空白画布是拖延机器，多数人画不出来，改一版草稿则容易得多
-3. 你打开画布拖拽：移动、改尺寸、加块、写备注、加屏幕，每块独立选设备（手机/平板/桌面）
+3. 你打开画布拖拽：移动、改尺寸、加块、写备注、加屏幕，每块独立选设备（Android、iPhone、平板或桌面）
 4. 点「导出 JSON」，粘回对话
 5. AI 产出一份**契约**：屏幕地图、布局、跨屏去重的组件清单、状态矩阵，以及一份「我将采用的默认值（你可以否决）」
 6. AI 按契约写代码，同时实现每个交互块对应的加载、空、错误、无权限和超量状态
@@ -218,7 +222,7 @@ AI 写界面最贵的部分不是写代码，是**猜错**。
 
 ### 五个关键设计
 
-**网格吸附，不是自由绘制。** 所有块吸附到 12 列网格。自由画出来的是一张画；吸附出来的坐标能直接映射成 CSS Grid 或 flex 布局。它是布局谈判工具，不是设计工具。
+**双层网格吸附，不是自由绘制。** 桌面是 24 个细列组成 12 个主栏，平板是 16 个细列组成 8 个主栏，Android 和 iPhone 都是 8 个细列组成 4 个主栏。块可以落在半栏位置，较明显的主栏线又能保持布局可读。自由画出来的是一张画；吸附出来的坐标能直接映射成 CSS Grid、flex 布局或分层定位。它是布局谈判工具，不是设计工具。
 
 **备注是核心。** 每个块有备注字段。skill 要求 AI 在这里写**陈述句假设，不写问句**——"默认按时间倒序，金额右对齐"你两秒就能改成想要的；"你希望怎么排序？"会把画布变成问卷。最后这些备注就是验收清单。
 
@@ -269,7 +273,7 @@ Claude Code 用 `~/.claude/skills/ui-canvas/`。skill 只依赖 `name` + `descri
 
 ```bash
 node tests/lint.mjs     # 仓库卫生检查，不需要浏览器
-node tests/run.mjs      # 396 条断言，无头浏览器
+node tests/run.mjs      # 417 条断言，无头浏览器
 ```
 
 测试不 mock 任何东西：探针向真实事件处理器派发 `PointerEvent` / `KeyboardEvent`，再把模型读回来。五个套件覆盖导出契约保真度、语言解析、拖拽手势、草稿持久化和 CLI 管线。

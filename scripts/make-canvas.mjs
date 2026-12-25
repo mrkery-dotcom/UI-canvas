@@ -17,7 +17,15 @@ import { execFile } from 'node:child_process';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = path.resolve(HERE, '..', 'assets', 'canvas.html');
 const MARKER = 'window.__UI_CANVAS_SEED__ = null;';
-const DEVS = { desktop: 12, tablet: 8, mobile: 4 };
+const SCHEMA_VERSION = 2;
+const DEVS = {
+  desktop: { cols: 24, majorCols: 12 },
+  tablet:  { cols: 16, majorCols: 8 },
+  android: { cols: 8,  majorCols: 4 },
+  ios:     { cols: 8,  majorCols: 4 },
+};
+const DEVICE_ALIASES = { mobile: 'android', iphone: 'ios' };
+const canonicalDevice = (value) => DEVS[value] ? value : (DEVICE_ALIASES[value] || null);
 
 /* ---------- args ---------- */
 const argv = process.argv.slice(2);
@@ -66,29 +74,40 @@ if (problems.length) {
   process.exit(1);
 }
 
-/* ---------- fill in defaults ---------- */
-seed.version = seed.version || 1;
+/* ---------- fill in defaults and migrate v1 coordinates ---------- */
+const sourceVersion = Number(seed.version) || 1;
+const legacy = sourceVersion < SCHEMA_VERSION;
+seed.version = SCHEMA_VERSION;
 // every project's canvas needs its own ID, or separate projects share one localStorage draft
 if (!seed.canvasId || seed.canvasId === 'draft') {
   seed.canvasId = 'c' + Math.random().toString(36).slice(2, 8);
 }
-seed.meta = Object.assign({ title: 'Untitled system', device: 'desktop', rowHeight: 32, gap: 6, userNotes: '' }, seed.meta || {});
-if (!DEVS[seed.meta.device]) seed.meta.device = 'desktop';
+const rawMeta = seed.meta && typeof seed.meta === 'object' ? seed.meta : {};
+const metaDev = canonicalDevice(rawMeta.device) || 'desktop';
+seed.meta = Object.assign({ title: 'Untitled system', rowHeight: 32, gap: 6, userNotes: '' }, rawMeta);
+seed.meta.device = metaDev;
+seed.meta.cols = DEVS[metaDev].cols;
+seed.meta.majorCols = DEVS[metaDev].majorCols;
 
 const fallbackDev = seed.meta.device;
 let clamped = 0;
 seed.screens = seed.screens.map((s, i) => {
   // device is per screen: a shop-floor page runs on a phone, the admin dashboard on a desktop — mixing them in one system is normal.
-  const dev = DEVS[s.device] ? s.device : fallbackDev;
-  const c = DEVS[dev];
+  const dev = canonicalDevice(s.device) || fallbackDev;
+  const cfg = DEVS[dev];
+  const c = cfg.cols;
   return {
     id: s.id || 's' + (i + 1),
     name: s.name || 'Screen ' + (i + 1),
     note: s.note || '',
     device: dev,
+    cols: c,
+    majorCols: cfg.majorCols,
     blocks: (s.blocks || []).map((b, j) => {
-      const w = Math.max(1, Math.min(c, Number(b.w) || 4));
-      let x = Math.max(0, Number(b.x) || 0);
+      const scale = legacy ? 2 : 1;
+      const baseW = Number.isFinite(+b.w) && +b.w > 0 ? +b.w : 4;
+      const w = Math.max(1, Math.min(c, Math.round(baseW * scale)));
+      let x = Math.max(0, Math.round((Number(b.x) || 0) * scale));
       if (x + w > c) { x = Math.max(0, c - w); clamped++; }
       return {
         id: b.id || `b${i + 1}_${j + 1}`,
@@ -128,7 +147,7 @@ const devList = [...new Set(seed.screens.map((s) => s.device))].join('+');
 console.log('generated: ' + outPath);
 console.log(`canvas ID ${seed.canvasId} · ${seed.screens.length} screens · ${blocks} blocks · devices ${devList}`);
 if (seed.screens.length > 1 && devList.includes('+')) {
-  console.log('(each screen can use a different device — switch one with Desktop/Tablet/Mobile at the top of the canvas)');
+  console.log('(each screen can use a different device — switch one with Desktop/Tablet/Android/iPhone at the top of the canvas)');
 }
 
 /* ---------- open ---------- */

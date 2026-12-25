@@ -209,7 +209,7 @@ check('trigger-routing set has balanced, explicit labels',
 
 /* ------------------------------------------------------------------------- CI */
 // A test suite nobody else can run is a claim, not evidence. The workflow is what
-// turns "374 assertions pass" into something a reader can check for themselves.
+// turns "all assertions pass" into something a reader can check for themselves.
 const ciPath = '.github/workflows/test.yml';
 check('CI workflow exists', fs.existsSync(path.join(ROOT, ciPath)), ciPath);
 if (fs.existsSync(path.join(ROOT, ciPath))) {
@@ -346,6 +346,11 @@ check('schema.md documents no block type the canvas lacks',
   docTypes.filter(t => !canvasTypes.includes(t)).join(',') || 'none extra');
 check('schema.md documents the lang key', /\blang\b/.test(schema) && /meta\.lang/.test(schema));
 check('schema.md documents per-screen device', /per-screen/.test(schema));
+const devicesObj = objLiteral(canvas, 'const DEVICES = {') || '';
+check('canvas defines desktop, tablet, Android, and iPhone devices',
+  ['desktop', 'tablet', 'android', 'ios'].every((d) => new RegExp('\\b' + d + ':').test(devicesObj)));
+check('schema.md documents fine and major grids for Android and iPhone',
+  ['majorCols', 'android', 'ios', '8 fine'].every((term) => schema.includes(term)));
 
 /* ------------------------------------------------------------------------ report */
 const bad = results.filter(r => !r.ok);

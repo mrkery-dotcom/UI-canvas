@@ -4,15 +4,15 @@
 import { buildPage, probe } from '../lib/canvas.mjs';
 
 const SEED = {
-  version: 1, canvasId: 'interact1',
+  version: 2, canvasId: 'interact1',
   meta: { title: 'Interaction fixture', device: 'desktop', lang: 'en', rowHeight: 32, gap: 6, userNotes: '' },
   screens: [{
     id: 's1', name: 'Fixture', note: '', device: 'desktop',
     blocks: [
-      { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 12, h: 2 },
-      { id: 'b2', type: 'sidebar', label: 'Rail', x: 0, y: 2, w: 2, h: 8 },
-      { id: 'b3', type: 'table', label: 'Table', x: 2, y: 2, w: 6, h: 8 },
-      { id: 'b4', type: 'kpi', label: 'Metric', x: 8, y: 2, w: 4, h: 3 },
+      { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 24, h: 2 },
+      { id: 'b2', type: 'sidebar', label: 'Rail', x: 0, y: 2, w: 4, h: 8 },
+      { id: 'b3', type: 'table', label: 'Table', x: 4, y: 2, w: 12, h: 8 },
+      { id: 'b4', type: 'kpi', label: 'Metric', x: 16, y: 2, w: 8, h: 3 },
     ],
   }],
 };
@@ -40,8 +40,8 @@ const body = `
   reset();
   var b = blk('b2'), x0 = b.x, y0 = b.y, e = el('b2'), r = e.getBoundingClientRect();
   var sx = r.left + 22, sy = r.top + 9;
-  pd(e, sx, sy); mv(sx + SC() * 2, sy + SR()); up(sx + SC() * 2, sy + SR());
-  ok('drag right 2 cells updates x', b.x === x0 + 2, b.x + ' vs ' + (x0 + 2));
+  pd(e, sx, sy); mv(sx + SC(), sy + SR()); up(sx + SC(), sy + SR());
+  ok('drag right 1 fine cell updates x', b.x === x0 + 1, b.x + ' vs ' + (x0 + 1));
   ok('drag down 1 cell updates y', b.y === y0 + 1, b.y + ' vs ' + (y0 + 1));
 
   /* ---- undo restores a drag ---- */
@@ -64,7 +64,7 @@ const body = `
   /* ---- right edge clamp ---- */
   reset(); b = blk('b4'); var w0 = b.w; e = el('b4'); r = e.getBoundingClientRect();
   pd(e, r.left + 20, r.top + 9); mv(r.left + 20 + 9999, r.top + 9); up(r.left + 20 + 9999, r.top + 9);
-  ok('dragging far right clamps x to cols - w', b.x === 12 - w0, b.x + ' want ' + (12 - w0));
+  ok('dragging far right clamps x to cols - w', b.x === cols() - w0, b.x + ' want ' + (cols() - w0));
   ok('dragging far right does not resize', b.w === w0, b.w);
 
   /* ---- corner resize ---- */
@@ -74,13 +74,13 @@ const body = `
   pd(hd, hx, hy); mv(hx + SC() * 2, hy + SR() * 2); up(hx + SC() * 2, hy + SR() * 2);
   ok('corner resize grows width by 2', b.w === bw + 2, b.w + ' vs ' + (bw + 2));
   ok('corner resize grows height by 2', b.h === bh + 2, b.h + ' vs ' + (bh + 2));
-  ok('corner resize leaves x alone', b.x === 2, b.x);
+  ok('corner resize leaves x alone', b.x === 4, b.x);
 
   /* ---- resize floor ---- */
   reset(); b = blk('b3'); e = el('b3');
   hd = e.querySelector('.rz-se'); hr = hd.getBoundingClientRect(); hx = hr.left + 2; hy = hr.top + 2;
   pd(hd, hx, hy); mv(hx - 9999, hy - 9999); up(hx - 9999, hy - 9999);
-  ok('resize floors width at 1', b.w === 1, b.w);
+  ok('resize floors width at 1 fine cell', b.w === 1, b.w);
   ok('resize floors height at 1', b.h === 1, b.h);
 
   /* ---- edge handle is one-axis only ---- */
@@ -129,9 +129,9 @@ const body = `
   reset(); selId = 'b2'; renderFrame();
   b = blk('b2'); x0 = b.x;
   key('ArrowRight');
-  ok('arrow key nudges one cell', b.x === x0 + 1, b.x);
+  ok('arrow key nudges one fine cell', b.x === x0 + 1, b.x);
   key('ArrowRight', { shiftKey: true });
-  ok('shift+arrow nudges three cells', b.x === x0 + 4, b.x);
+  ok('shift+arrow jumps one major column', b.x === x0 + 3, b.x);
 
   /* ---- delete ---- */
   reset(); selId = 'b4'; renderFrame(); n0 = screen().blocks.length;
@@ -148,22 +148,40 @@ const body = `
 
   /* ---- switching device affects only the current screen ---- */
   reset();
-  document.querySelector('#deviceSeg button[data-d="mobile"]').click();
-  ok('switching to mobile leaves no block past 4 columns',
-     screen().blocks.filter(function (x) { return x.x + x.w > 4; }).length === 0);
-  ok('switching device updates this screen', screenDevice() === 'mobile', screenDevice());
+  document.querySelector('#deviceSeg button[data-d="android"]').click();
+  ok('switching to Android leaves no block past 8 fine columns',
+     screen().blocks.filter(function (x) { return x.x + x.w > 8; }).length === 0);
+  ok('switching device updates this screen', screenDevice() === 'android', screenDevice());
+  ok('Android renders the phone shell and camera treatment',
+     deviceShell.classList.contains('kind-phone') && deviceShell.classList.contains('device-android') &&
+     deviceShell.classList.contains('platform-android') &&
+     getComputedStyle(document.querySelector('.phoneBar')).display === 'flex');
   ok('switching device does not rewrite meta.device', model.meta.device === 'desktop', model.meta.device);
+  var androidCoords = JSON.stringify(screen().blocks.map(function (x) { return [x.x, x.w]; }));
+  document.querySelector('#deviceSeg button[data-d="ios"]').click();
+  ok('Android and iPhone are distinct devices', screenDevice() === 'ios', screenDevice());
+  ok('iPhone renders its own platform treatment',
+     deviceShell.classList.contains('device-ios') && deviceShell.classList.contains('kind-phone') &&
+     deviceShell.classList.contains('platform-ios') &&
+     getComputedStyle(document.querySelector('.phoneBottom')).display === 'block');
+  ok('switching between same-width phone platforms keeps fine coordinates',
+     JSON.stringify(screen().blocks.map(function (x) { return [x.x, x.w]; })) === androidCoords);
   document.querySelector('#deviceSeg button[data-d="desktop"]').click();
   ok('switching back restores the screen device', screenDevice() === 'desktop', screenDevice());
 
   /* ---- canvas width follows the per-screen device ---- */
   reset();
   var wD = frame.getBoundingClientRect().width;
-  document.querySelector('#deviceSeg button[data-d="mobile"]').click();
-  var wM = frame.getBoundingClientRect().width;
-  ok('mobile canvas is narrower', wM < wD, wD.toFixed(0) + ' -> ' + wM.toFixed(0));
-  ok('mobile canvas is about 390px wide', Math.abs(wM - 390) < 3, wM.toFixed(1));
-  ok('no block overflows after switching to mobile', noOverflow() === 0, noOverflow());
+  document.querySelector('#deviceSeg button[data-d="android"]').click();
+  var wA = frame.getBoundingClientRect().width;
+  ok('Android canvas is narrower than desktop', wA < wD, wD.toFixed(0) + ' -> ' + wA.toFixed(0));
+  ok('Android canvas is about 360px wide', Math.abs(wA - 360) < 3, wA.toFixed(1));
+  ok('no block overflows after switching to Android', noOverflow() === 0, noOverflow());
+  document.querySelector('#deviceSeg button[data-d="ios"]').click();
+  var wI = frame.getBoundingClientRect().width;
+  ok('iPhone canvas is wider than Android', wI > wA + 20, wA.toFixed(1) + ' -> ' + wI.toFixed(1));
+  ok('iPhone canvas is about 390px wide', Math.abs(wI - 390) < 3, wI.toFixed(1));
+  ok('no block overflows after switching to iPhone', noOverflow() === 0, noOverflow());
   document.querySelector('#deviceSeg button[data-d="tablet"]').click();
   var wT = frame.getBoundingClientRect().width;
   ok('tablet canvas is about 834px wide', Math.abs(wT - 834) < 3, wT.toFixed(1));
@@ -173,7 +191,7 @@ const body = `
 
   /* ---- multi-screen: width follows the screen's own device ---- */
   document.querySelector('#addScreen').click();
-  document.querySelector('#deviceSeg button[data-d="mobile"]').click();
+  document.querySelector('#deviceSeg button[data-d="ios"]').click();
   var w2 = frame.getBoundingClientRect().width;
   document.querySelectorAll('#tabs .tab')[0].click();
   var w1 = frame.getBoundingClientRect().width;
@@ -184,25 +202,28 @@ const body = `
   /* ---- per-screen device survives a JSON round-trip ---- */
   reset();
   document.querySelector('#addScreen').click();
-  document.querySelector('#deviceSeg button[data-d="mobile"]').click();
+  document.querySelector('#deviceSeg button[data-d="ios"]').click();
   var ex = JSON.parse(exportJSON());
   ok('export carries a device per screen',
-     ex.screens[0].device === 'desktop' && ex.screens[1].device === 'mobile',
+     ex.screens[0].device === 'desktop' && ex.screens[1].device === 'ios',
      ex.screens.map(function (s) { return s.device; }).join(','));
-  ok('export carries a cols per screen',
-     ex.screens[0].cols === 12 && ex.screens[1].cols === 4,
-     ex.screens.map(function (s) { return s.cols; }).join(','));
+  ok('export carries fine and major cols per screen',
+     ex.screens[0].cols === 24 && ex.screens[0].majorCols === 12 &&
+     ex.screens[1].cols === 8 && ex.screens[1].majorCols === 4,
+     ex.screens.map(function (s) { return s.cols + '/' + s.majorCols; }).join(','));
   ok('meta.device mirrors the first screen only', ex.meta.device === 'desktop', ex.meta.device);
   var rt = normalize(exportJSON());
   ok('round-trip keeps per-screen devices',
-     rt.screens[0].device === 'desktop' && rt.screens[1].device === 'mobile',
+     rt.screens[0].device === 'desktop' && rt.screens[1].device === 'ios',
      rt.screens.map(function (s) { return s.device; }).join(','));
   var legacy = normalize({ meta: { device: 'tablet' },
     screens: [{ name: 'legacy', blocks: [{ type: 'navbar', x: 9, y: 0, w: 12, h: 2 }] }] });
   ok('legacy data falls back to meta.device', legacy.screens[0].device === 'tablet',
      legacy.screens[0].device);
-  ok('legacy data clamps against the fallback device', legacy.screens[0].blocks[0].w === 8,
-     legacy.screens[0].blocks[0].w);
+  ok('legacy tablet data migrates then clamps to 16 fine columns',
+     DEVICES[legacy.screens[0].device].cols === 16 && legacy.screens[0].blocks[0].w === 16 &&
+     legacy.screens[0].blocks[0].x === 0,
+     JSON.stringify(legacy.screens[0].blocks[0]));
 
   /* ---- overlap detection ---- */
   reset();

@@ -9,8 +9,9 @@
   --bg:#eef2f7; --panel:#fff; --line:#e3e9f0; --line2:#c8d3e0;
   --ink:#0f172a; --ink2:#4a5a70; --ink3:#93a2b5;
   --accent:#2563eb; --accent-soft:#dbeafe; --warn:#e08c1a;
-  --gridline:rgba(110,135,165,.50); --gridline2:rgba(110,135,165,.26);
-  --rowH:32px; --gap:6px; --colW:80px; --rows:24;
+  --gridmajor:rgba(110,135,165,.52); --gridminor:rgba(110,135,165,.15);
+  --gridrow:rgba(110,135,165,.26);
+  --rowH:32px; --gap:6px; --colW:42px; --fineStep:48px; --majorStep:96px; --rows:24;
   --r:8px;
 }
 *{box-sizing:border-box}
@@ -71,13 +72,41 @@ main{flex:1 1 auto;display:flex;min-height:0}
 .stagehead input:first-child{max-width:260px;font-weight:600}
 .frameWrap{flex:1 1 auto;overflow:auto;padding:18px;display:flex;justify-content:center;
   align-items:flex-start}
+.deviceShell{--bezel:0px;flex:0 0 auto;padding:var(--bezel);background:transparent;
+  border-radius:var(--r)}
+.deviceShell.kind-phone{overflow:hidden;background:#111827;
+  box-shadow:0 2px 5px rgba(15,23,42,.18),0 22px 46px -22px rgba(15,23,42,.55)}
+.deviceShell.platform-ios{border-radius:43px;background:#0b1020}
+.deviceShell.platform-android{border-radius:27px;background:#202124}
+.phoneBar,.phoneBottom{display:none}
+.deviceShell.kind-phone .phoneBar{display:flex;position:relative;align-items:center;
+  justify-content:space-between;height:30px;padding:0 18px;background:#fff;color:#111827;
+  font-size:11px;font-weight:700;letter-spacing:.01em;flex:0 0 auto}
+.deviceShell.kind-phone .phoneBottom{display:block;position:relative;height:22px;
+  background:#fff;flex:0 0 auto}
+.phoneSensor{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
+.platform-ios .phoneSensor{width:78px;height:22px;border-radius:999px;background:#0b1020}
+.platform-android .phoneSensor{width:10px;height:10px;border-radius:50%;background:#111827}
+.phoneSignals{display:flex;align-items:flex-end;gap:2px;height:10px}
+.phoneSignals i{display:block;width:3px;border-radius:1px;background:#111827}
+.phoneSignals i:nth-child(1){height:3px}.phoneSignals i:nth-child(2){height:5px}
+.phoneSignals i:nth-child(3){height:7px}
+.phoneSignals i:nth-child(4){width:15px;height:8px;margin-left:4px;border-radius:2px;
+  background:linear-gradient(to right,#111827 0 74%,#d1d5db 74% 100%)}
+.phoneBottom::after{content:"";position:absolute;left:50%;top:8px;transform:translateX(-50%);
+  height:4px;border-radius:999px;background:#111827}
+.platform-ios .phoneBottom::after{width:124px}
+.platform-android .phoneBottom::after{width:82px}
+.deviceShell.kind-phone .frame{border:0;border-radius:0;box-shadow:none}
 .frame{position:relative;width:100%;max-width:1280px;border-radius:var(--r);
   background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
   border:1px solid var(--line);
   background-image:
-    repeating-linear-gradient(to right,var(--gridline) 0,var(--gridline) 1px,
-      transparent 1px,transparent calc(var(--colW) + var(--gap))),
-    repeating-linear-gradient(to bottom,var(--gridline2) 0,var(--gridline2) 1px,
+    repeating-linear-gradient(to right,var(--gridmajor) 0,var(--gridmajor) 1px,
+      transparent 1px,transparent var(--majorStep)),
+    repeating-linear-gradient(to right,var(--gridminor) 0,var(--gridminor) 1px,
+      transparent 1px,transparent var(--fineStep)),
+    repeating-linear-gradient(to bottom,var(--gridrow) 0,var(--gridrow) 1px,
       transparent 1px,transparent calc(var(--rowH) + var(--gap)));
   height:calc(var(--rows) * (var(--rowH) + var(--gap)));
 }
@@ -227,7 +256,14 @@ main{flex:1 1 auto;display:flex;min-height:0}
       <input id="screenNote" data-i18n-ph="screenNotePlaceholder">
     </div>
     <div class="frameWrap" id="frameWrap">
-      <div class="frame" id="frame"></div>
+      <div class="deviceShell" id="deviceShell">
+        <div class="phoneBar" aria-hidden="true">
+          <span>9:41</span><span class="phoneSensor"></span>
+          <span class="phoneSignals"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="frame" id="frame"></div>
+        <div class="phoneBottom" aria-hidden="true"></div>
+      </div>
     </div>
     <div class="statusbar" id="status"></div>
   </section>
@@ -247,8 +283,8 @@ main{flex:1 1 auto;display:flex;min-height:0}
 <script>
 /* =========================================================================
    UI Canvas — single file, zero dependencies, works offline from file://
-   Model: 12-column grid coordinates (x/y/w/h). Block type drives the sketch.
-   Coordinates are grid cells, never pixels.
+   Model: schema v2 fine-column coordinates (x/y/w/h); two fine cells form one
+   major column. Block type drives the sketch. Coordinates are cells, never pixels.
    All user-facing copy lives in LANGS below; English is the default.
    ========================================================================= */
 
@@ -266,7 +302,7 @@ const LANGS = {
     importBtn: 'Import', svgBtn: 'SVG', svgTitle: 'Export the current screen as SVG',
     exportBtn: 'Export JSON', helpTitle: 'Shortcuts and tips',
 
-    device: { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Mobile' },
+    device: { desktop: 'Desktop', tablet: 'Tablet', android: 'Android', ios: 'iPhone' },
     deviceTitle: 'Affects this screen only',
     group: { structure: 'Structure', content: 'Content', interaction: 'Interaction' },
     types: {
@@ -287,8 +323,8 @@ const LANGS = {
     pageNotesLabel: 'Page notes',
     pageNotesPlaceholder: 'Anything still undecided about the whole screen…',
     canvasIdLabel: 'Canvas ID',
-    gridInfo: 'Grid {cols} cols · rows {rowH}px · gap {gap}px',
-    coordUnit: 'Coordinates are grid cells (x/y/w/h)',
+    gridInfo: 'Grid {cols} fine cols ({major} major) · rows {rowH}px · gap {gap}px',
+    coordUnit: 'Coordinates are fine cells: 2 cells = 1 major column',
     labelField: 'Label (shown on the block)',
     noteField: 'Note (a constraint for the AI)',
     notePlaceholder: 'What goes here, what states, who sees it…',
@@ -297,7 +333,7 @@ const LANGS = {
     duplicate: 'Duplicate', delete: 'Delete',
     deleteTitle: 'Delete this block',
 
-    statusGrid: '{cols} cols · {rows} rows · {n} blocks',
+    statusGrid: '{cols} fine cols ({major} major) · {rows} rows · {n} blocks',
     statusSelected: 'selected {label}',
     statusOverlap: '{n} overlapping',
     statusNoOverlap: 'no overlap',
@@ -316,13 +352,13 @@ const LANGS = {
     helpDialogTitle: 'How to use this',
     helpBody: '<b>1. Add blocks</b> — click one on the left, or drag it where you want it.<br>'
       + '<b>2. Move blocks</b> — drag the body; when selected, drag the right / bottom / corner handles to resize. '
-      + 'Everything snaps to the grid.<br>'
+      + 'Everything snaps to the fine grid; every two fine columns form one major column.<br>'
       + '<b>3. Pin down constraints</b> — in the note field, write what this block really holds, its states, '
       + 'permissions, and who reads it. The AI follows notes instead of guessing.<br>'
       + '<b>4. Multiple screens</b> — use <b>+ Screen</b> up top. Each screen has its own blocks and its own device.<br>'
       + '<b>5. Hand it over</b> — click <b>Export JSON</b>, select all, and paste it back into the chat.<br><br>'
       + '<b>Shortcuts</b> <kbd>Del</kbd> delete · <kbd>Ctrl+D</kbd> duplicate · '
-      + '<kbd>arrows</kbd> nudge (<kbd>Shift</kbd> for 3) · <kbd>Ctrl+Z</kbd> undo<br><br>'
+      + '<kbd>arrows</kbd> nudge one fine cell (<kbd>Shift</kbd> for one major column) · <kbd>Ctrl+Z</kbd> undo<br><br>'
       + '<b>Note</b> your draft is saved automatically. To load a different seeded wireframe, '
       + 'use <b>Import</b> and pick the seed file — that overwrites the current canvas.',
     helpOk: 'Got it',
@@ -330,11 +366,12 @@ const LANGS = {
     emptyMark: 'empty',
     unnamedSystem: 'Untitled system',
     screenN: 'Screen {n}',
-    exportNote: 'Wireframe contract exported from UI Canvas. '
-      + 'Coordinates x/y/w/h are grid cells, and cols is the total column count. '
+    exportNote: 'Wireframe contract exported from UI Canvas (schema v2). '
+      + 'Coordinates x/y/w/h use fine grid cells; cols is the fine-column count and majorCols is the major-column count. '
+      + 'Every two fine columns form one major column, while odd x or w values represent half-major-column positions. '
       + 'Array order is z-order — later blocks paint on top. '
       + 'The note field holds constraints the user wrote deliberately: do not ignore them. '
-      + 'Each screen has its own device (mixing mobile and desktop in one system is normal) — '
+      + 'Each screen has its own device (mixing Android, iPhone, tablet, and desktop in one system is normal) — '
       + 'always read screens[].device; meta.device is only a copy of the first screen.',
   },
 
@@ -346,7 +383,7 @@ const LANGS = {
     importBtn: '导入', svgBtn: 'SVG', svgTitle: '把当前屏幕导出为 SVG',
     exportBtn: '导出 JSON', helpTitle: '快捷键和用法',
 
-    device: { desktop: '桌面', tablet: '平板', mobile: '手机' },
+    device: { desktop: '桌面', tablet: '平板', android: '安卓', ios: '苹果' },
     deviceTitle: '只影响当前这块屏幕',
     group: { structure: '结构', content: '内容', interaction: '交互' },
     types: {
@@ -366,8 +403,8 @@ const LANGS = {
     pageNotesLabel: '整页备注',
     pageNotesPlaceholder: '整体还没定的东西…',
     canvasIdLabel: '画布 ID',
-    gridInfo: '网格 {cols} 列 · 行高 {rowH}px · 间隙 {gap}px',
-    coordUnit: '坐标单位：格（x/y/w/h）',
+    gridInfo: '网格 {cols} 细列（{major} 主栏） · 行高 {rowH}px · 间隙 {gap}px',
+    coordUnit: '坐标单位为细格：2 细格 = 1 主栏',
     labelField: '名称（显示在块上）',
     noteField: '备注（给 AI 的约束）',
     notePlaceholder: '放什么、什么状态、给谁看…',
@@ -376,7 +413,7 @@ const LANGS = {
     duplicate: '复制一块', delete: '删除',
     deleteTitle: '删除这个块',
 
-    statusGrid: '{cols} 列 · {rows} 行 · {n} 块',
+    statusGrid: '{cols} 细列（{major} 主栏） · {rows} 行 · {n} 块',
     statusSelected: '选中 {label}',
     statusOverlap: '{n} 块重叠',
     statusNoOverlap: '无重叠',
@@ -393,19 +430,20 @@ const LANGS = {
 
     helpDialogTitle: '怎么用',
     helpBody: '<b>1. 加块</b> — 左侧点一下，或按住拖到画布上想放的位置。<br>'
-      + '<b>2. 挪块</b> — 拖动块身；选中后拖右边/下边/右下角可以改尺寸。坐标自动吸附到网格。<br>'
+      + '<b>2. 挪块</b> — 拖动块身；选中后拖右边/下边/右下角可以改尺寸。坐标自动吸附到细网格；每 2 个细列组成 1 个主栏。<br>'
       + '<b>3. 写死约束</b> — 右侧备注里写清这个块的真实内容、状态、权限、给谁看。AI 会照做而不是猜。<br>'
       + '<b>4. 多屏</b> — 顶部 <b>+ 屏幕</b> 加第二块；每个屏幕有自己的一套块和自己的设备。<br>'
       + '<b>5. 交出去</b> — 点 <b>导出 JSON</b>，全选复制，粘回对话。<br><br>'
       + '<b>快捷键</b> <kbd>Del</kbd> 删除 · <kbd>Ctrl+D</kbd> 复制 · '
-      + '<kbd>方向键</kbd> 微调（<kbd>Shift</kbd> 加速）· <kbd>Ctrl+Z</kbd> 撤销<br><br>'
+      + '<kbd>方向键</kbd> 微调一格（<kbd>Shift</kbd> 跳一个主栏）· <kbd>Ctrl+Z</kbd> 撤销<br><br>'
       + '<b>注意</b> 画布会自动存草稿。要换成另一份预置线框，用 <b>导入</b> 选 seed 文件——会覆盖当前画布。',
     helpOk: '知道了',
 
     emptyMark: '空',
     unnamedSystem: '未命名系统',
     screenN: '屏幕 {n}',
-    exportNote: 'UI 画布导出的线框契约。坐标 x/y/w/h 以网格"格"为单位，cols 为总列数；'
+    exportNote: 'UI 画布导出的线框契约（schema v2）。坐标 x/y/w/h 使用细网格单位；cols 为细列总数，majorCols 为主栏总数；'
+      + '每 2 个细列组成 1 个主栏，奇数 x 或 w 表示半栏位置；'
       + '数组顺序即层级，靠后的画在上层；note 字段是用户明确写下的约束，不要忽略。'
       + '每块屏幕有独立的 device（同一系统里手机端和桌面端混用是常态），'
       + '请以 screens[].device 为准，meta.device 只是第一屏的副本。',
@@ -455,39 +493,46 @@ function applyI18n() {
   });
 }
 
-/* ---------------- block catalog ---------------- */
+/* ---------------- devices and block catalog ---------------- */
+const SCHEMA_VERSION = 2;
 const DEVICES = {
-  desktop: { cols: 12, width: 1280 },
-  tablet:  { cols: 8,  width: 834  },
-  mobile:  { cols: 4,  width: 390  },
+  desktop: { cols: 24, majorCols: 12, width: 1280, minRows: 24, kind: 'desktop', bezel: 0 },
+  tablet:  { cols: 16, majorCols: 8,  width: 834,  minRows: 24, kind: 'tablet',  bezel: 0 },
+  android: { cols: 8,  majorCols: 4,  width: 360,  minRows: 19, kind: 'phone',   bezel: 8 },
+  ios:     { cols: 8,  majorCols: 4,  width: 390,  minRows: 19, kind: 'phone',   bezel: 9 },
 };
+const DEVICE_ALIASES = { mobile: 'android', iphone: 'ios' };
+function canonicalDevice(value) {
+  if (DEVICES[value]) return value;
+  return DEVICE_ALIASES[value] || null;
+}
 
 // group keys map into T.group; labels come from T.types
 const TYPES = {
-  navbar:  { group: 'structure',   w: 12, h: 2 },
-  sidebar: { group: 'structure',   w: 2,  h: 10 },
-  tabs:    { group: 'structure',   w: 10, h: 1 },
-  section: { group: 'structure',   w: 10, h: 6 },
-  footer:  { group: 'structure',   w: 12, h: 3 },
-  heading: { group: 'content',     w: 6,  h: 1 },
-  text:    { group: 'content',     w: 6,  h: 3 },
-  image:   { group: 'content',     w: 4,  h: 6 },
-  card:    { group: 'content',     w: 3,  h: 5 },
-  list:    { group: 'content',     w: 3,  h: 8 },
-  kpi:     { group: 'content',     w: 3,  h: 3 },
-  chart:   { group: 'content',     w: 6,  h: 7 },
-  table:   { group: 'content',     w: 12, h: 8 },
-  log:     { group: 'content',     w: 6,  h: 7 },
-  map:     { group: 'content',     w: 6,  h: 9 },
-  form:    { group: 'interaction', w: 4,  h: 8 },
-  button:  { group: 'interaction', w: 2,  h: 1 },
-  modal:   { group: 'interaction', w: 5,  h: 6 },
-  empty:   { group: 'interaction', w: 6,  h: 6 },
+  navbar:  { group: 'structure',   w: 24, h: 2 },
+  sidebar: { group: 'structure',   w: 4,  h: 10 },
+  tabs:    { group: 'structure',   w: 20, h: 1 },
+  section: { group: 'structure',   w: 20, h: 6 },
+  footer:  { group: 'structure',   w: 24, h: 3 },
+  heading: { group: 'content',     w: 12, h: 1 },
+  text:    { group: 'content',     w: 12, h: 3 },
+  image:   { group: 'content',     w: 8,  h: 6 },
+  card:    { group: 'content',     w: 6,  h: 5 },
+  list:    { group: 'content',     w: 6,  h: 8 },
+  kpi:     { group: 'content',     w: 6,  h: 3 },
+  chart:   { group: 'content',     w: 12, h: 7 },
+  table:   { group: 'content',     w: 24, h: 8 },
+  log:     { group: 'content',     w: 12, h: 7 },
+  map:     { group: 'content',     w: 12, h: 9 },
+  form:    { group: 'interaction', w: 8,  h: 8 },
+  button:  { group: 'interaction', w: 4,  h: 1 },
+  modal:   { group: 'interaction', w: 10, h: 6 },
+  empty:   { group: 'interaction', w: 12, h: 6 },
 };
 const typeName = (k) => T.types[k] || LANGS.en.types[k] || k;
 const groupName = (k) => T.group[k] || LANGS.en.group[k] || k;
 
-const ROW_H = 32, GAP = 6, MIN_ROWS = 24;
+const ROW_H = 32, GAP = 6;
 
 /* ---------------- draft storage ---------------- */
 const LS = (id) => 'ui-canvas:' + id;
@@ -509,10 +554,11 @@ let model = null;
 let cur = 0;            // current screen index
 let selId = null;
 let history = [];
-let M = { cols: 12, colW: 80 };
+let M = { cols: 24, colW: 42 };
 
 const $ = (s) => document.querySelector(s);
 const frame = $('#frame');
+const deviceShell = $('#deviceShell');
 const frameWrap = $('#frameWrap');
 const uid = (p) => p + Math.random().toString(36).slice(2, 8);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -521,21 +567,23 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
 
 /* ---------------- model ---------------- */
 function newScreen(name) {
+  const dev = canonicalDevice(model.meta && model.meta.device) || 'desktop';
   return { id: uid('s'), name: name || t('screenN', { n: model.screens.length + 1 }),
            note: '',
-           device: (model.meta && DEVICES[model.meta.device]) ? model.meta.device : 'desktop',
+           device: dev,
            blocks: [] };
 }
 function starterModel() {
   const m = {
-    version: 1, canvasId: null,
-    meta: { title: t('unnamedSystem'), device: 'desktop', rowHeight: ROW_H, gap: GAP,
+    version: SCHEMA_VERSION, canvasId: null,
+    meta: { title: t('unnamedSystem'), device: 'desktop', cols: DEVICES.desktop.cols,
+            majorCols: DEVICES.desktop.majorCols, rowHeight: ROW_H, gap: GAP,
             userNotes: '' },
     screens: [],
   };
   model = m;
   const s = newScreen(t('screenN', { n: 1 }));
-  s.blocks = [ mkBlock('navbar', 0, 0), mkBlock('sidebar', 0, 2), mkBlock('section', 2, 2) ];
+  s.blocks = [ mkBlock('navbar', 0, 0), mkBlock('sidebar', 0, 2), mkBlock('section', 4, 2) ];
   m.screens.push(s);
   return m;
 }
@@ -550,13 +598,16 @@ function block(id) { return screen().blocks.find(b => b.id === id); }
 // meta.device only serves as a fallback so older exports still load.
 function screenDevice(s) {
   const x = s || screen();
-  if (x && DEVICES[x.device]) return x.device;
-  return DEVICES[model.meta.device] ? model.meta.device : 'desktop';
+  const own = x && canonicalDevice(x.device);
+  if (own) return own;
+  return canonicalDevice(model.meta.device) || 'desktop';
 }
 function cols() { return DEVICES[screenDevice()].cols; }
+function majorCols() { return DEVICES[screenDevice()].majorCols; }
 function rows() {
+  const cfg = DEVICES[screenDevice()];
   const bottom = screen().blocks.reduce((m, b) => Math.max(m, b.y + b.h), 0);
-  return Math.max(MIN_ROWS, bottom + 2);
+  return Math.max(cfg.minRows, bottom + (cfg.kind === 'phone' ? 0 : 2));
 }
 
 /* ---------------- persistence ---------------- */
@@ -574,29 +625,39 @@ function loadDraft() {
     if (!raw) return false;
     const d = JSON.parse(raw);
     if (!d || !d.model || !Array.isArray(d.model.screens) || !d.model.screens.length) return false;
-    model = d.model; cur = clamp(d.cur || 0, 0, model.screens.length - 1);
+    const restored = normalize(d.model);
+    if (!restored) return false;
+    model = restored; cur = clamp(d.cur || 0, 0, model.screens.length - 1);
     return true;
   } catch (e) { return false; }
 }
 function normalize(raw) {
   if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { return null; } }
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.screens) || !raw.screens.length) return null;
+  const sourceVersion = Number(raw.version) || 1;
+  const legacy = sourceVersion < SCHEMA_VERSION;
+  const metaDevice = canonicalDevice(raw.meta && raw.meta.device) || 'desktop';
   const m = {
-    version: 1,
+    version: SCHEMA_VERSION,
     // keep null here — boot() decides the real id. Never mint a random one at
     // this point or every page load would orphan the previous draft.
     canvasId: raw.canvasId || null,
-    meta: Object.assign({ title: t('unnamedSystem'), device: 'desktop',
+    meta: Object.assign({ title: t('unnamedSystem'), device: metaDevice,
+      cols: DEVICES[metaDevice].cols, majorCols: DEVICES[metaDevice].majorCols,
       rowHeight: ROW_H, gap: GAP, userNotes: '' }, raw.meta || {}),
     screens: raw.screens.map((s, i) => {
-      const dev = DEVICES[s.device] ? s.device
-                : (DEVICES[raw.meta && raw.meta.device] ? raw.meta.device : 'desktop');
+      const dev = canonicalDevice(s.device) || metaDevice;
       const c = DEVICES[dev].cols;
       const blocks = (Array.isArray(s.blocks) ? s.blocks : []).map(b => {
-        const spec = TYPES[b.type] || { w: 4, h: 4 };
+        const spec = TYPES[b.type] || { w: legacy ? 8 : 4, h: 4 };
+        const num = (value, fallback) => Number.isFinite(+value) ? +value : fallback;
+        const rawX = b.x == null ? 0 : num(b.x, 0);
+        const rawW = b.w == null ? spec.w : Math.max(1, num(b.w, spec.w));
         const out = { id: b.id || uid('b'), type: b.type, label: b.label || typeName(b.type),
-                      note: b.note || '', x: +b.x || 0, y: +b.y || 0,
-                      w: Math.max(1, +b.w || spec.w), h: Math.max(1, +b.h || spec.h) };
+                      note: b.note || '', x: Math.round(rawX * (legacy ? 2 : 1)),
+                      y: Math.max(0, Math.round(b.y == null ? 0 : num(b.y, 0))),
+                      w: Math.max(1, Math.round(rawW * (legacy && b.w != null ? 2 : 1))),
+                      h: Math.max(1, Math.round(b.h == null ? spec.h : num(b.h, spec.h))) };
         // Clamp against this screen's own column count so a desktop draft does
         // not overflow after being read into a mobile screen.
         out.w = clamp(out.w, 1, c);
@@ -607,21 +668,31 @@ function normalize(raw) {
                note: s.note || '', device: dev, blocks };
     }),
   };
-  if (!DEVICES[m.meta.device]) m.meta.device = 'desktop';
+  m.meta.device = metaDevice;
+  m.meta.cols = DEVICES[metaDevice].cols;
+  m.meta.majorCols = DEVICES[metaDevice].majorCols;
   return m;
 }
 
 /* ---------------- metrics ---------------- */
 function measure() {
-  M.cols = cols();
-  // Size the canvas first, then read it back to compute the column width. The
-  // other order uses the previous width on the frame where the device changes,
-  // laying blocks out for the old column width and overflowing the canvas
-  // (frameWrap itself does not resize, so ResizeObserver will not save us).
-  frame.style.maxWidth = Math.min(DEVICES[screenDevice()].width, frameWrap.clientWidth - 36) + 'px';
-  const w = frame.clientWidth || 1000;
+  const key = screenDevice(), cfg = DEVICES[key];
+  M.cols = cfg.cols;
+  deviceShell.className = 'deviceShell device-' + key + ' kind-' + cfg.kind + ' platform-' + key;
+  deviceShell.style.setProperty('--bezel', cfg.bezel + 'px');
+  // Size the device shell first, then read the frame back to compute the cell
+  // width. The other order lays blocks out using the previous device's width.
+  const chromeWidth = cfg.bezel * 2;
+  const available = Math.max(100, frameWrap.clientWidth - 36 - chromeWidth);
+  const target = Math.min(cfg.width, available);
+  deviceShell.style.width = (target + chromeWidth) + 'px';
+  const css = getComputedStyle(frame);
+  const borderX = (parseFloat(css.borderLeftWidth) || 0) + (parseFloat(css.borderRightWidth) || 0);
+  const w = Math.max(1, frame.getBoundingClientRect().width - borderX);
   M.colW = (w - (M.cols - 1) * GAP) / M.cols;
   frame.style.setProperty('--colW', M.colW + 'px');
+  frame.style.setProperty('--fineStep', (M.colW + GAP) + 'px');
+  frame.style.setProperty('--majorStep', (2 * (M.colW + GAP)) + 'px');
   frame.style.setProperty('--rowH', ROW_H + 'px');
   frame.style.setProperty('--gap', GAP + 'px');
   frame.style.setProperty('--rows', rows());
@@ -733,7 +804,7 @@ function renderInspector() {
   const b = selId && block(selId);
   const meta = `<div class="meta">
      ${esc(t('canvasIdLabel'))} <code>${esc(model.canvasId)}</code><br>
-     ${esc(t('gridInfo', { cols: cols(), rowH: ROW_H, gap: GAP }))}<br>
+     ${esc(t('gridInfo', { cols: cols(), major: majorCols(), rowH: ROW_H, gap: GAP }))}<br>
      ${esc(t('coordUnit'))}
     </div>`;
   if (!b) {
@@ -764,7 +835,7 @@ function renderStatus() {
   const bad = overlapIds();
   const b = selId && block(selId);
   $('#status').innerHTML = `
-    <span>${esc(t('statusGrid', { cols: cols(), rows: rows(), n: screen().blocks.length }))}</span>
+    <span>${esc(t('statusGrid', { cols: cols(), major: majorCols(), rows: rows(), n: screen().blocks.length }))}</span>
     ${b ? `<span>${esc(t('statusSelected', { label: b.label }))} <code>x${b.x} y${b.y} w${b.w} h${b.h}</code></span>` : ''}
     ${bad.size ? `<span class="warn">${esc(t('statusOverlap', { n: bad.size }))}</span>`
                : `<span>${esc(t('statusNoOverlap'))}</span>`}
@@ -919,15 +990,18 @@ $('#addScreen').onclick = () => {
 $('#deviceSeg').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-d]');
   if (!btn) return;
-  const from = cols(), to = DEVICES[btn.dataset.d].cols;
-  if (from === to) return;
+  const next = canonicalDevice(btn.dataset.d);
+  if (!next || next === screenDevice()) return;
+  const from = cols(), to = DEVICES[next].cols;
   snapshot();
-  screen().blocks.forEach(b => {
-    b.x = Math.round(b.x * to / from);
-    b.w = Math.max(1, Math.round(b.w * to / from));
-    b.x = clamp(b.x, 0, Math.max(0, to - b.w));
-  });
-  screen().device = btn.dataset.d;      // this screen only
+  if (from !== to) {
+    screen().blocks.forEach(b => {
+      b.x = Math.round(b.x * to / from);
+      b.w = Math.max(1, Math.round(b.w * to / from));
+      b.x = clamp(b.x, 0, Math.max(0, to - b.w));
+    });
+  }
+  screen().device = next;      // this screen only
   render(); layout(); save();
 });
 $('#screenName').oninput = (e) => { screen().name = e.target.value; renderTabs(); save(); };
@@ -966,7 +1040,7 @@ $('#inspector').addEventListener('click', (e) => {
   if (id === 'fDel') deleteBlock(b.id);
   else if (id === 'fDup') {
     snapshot();
-    const c = Object.assign({}, b, { id: uid('b'), x: clamp(b.x + 1, 0, cols() - b.w),
+    const c = Object.assign({}, b, { id: uid('b'), x: clamp(b.x + 2, 0, cols() - b.w),
                                      y: b.y + b.h });
     screen().blocks.push(c); selId = c.id;
     render(); layout(); save();
@@ -993,7 +1067,7 @@ window.addEventListener('keydown', (e) => {
     screen().blocks.push(c); selId = c.id; render(); layout(); save(); return;
   }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteBlock(b.id); return; }
-  const step = e.shiftKey ? 3 : 1;
+  const step = e.shiftKey ? 2 : 1;
   const map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
   if (map[e.key]) {
     e.preventDefault(); snapshot();
@@ -1019,14 +1093,16 @@ function exportJSON() {
   const d0 = screenDevice(model.screens[0]);   // meta-level device/cols describe the first screen
   const out = {
     _note: t('exportNote'),
-    version: 1,
+    version: SCHEMA_VERSION,
     canvasId: model.canvasId,
     meta: { title: model.meta.title, device: d0, cols: DEVICES[d0].cols,
-            rowHeight: ROW_H, gap: GAP, userNotes: model.meta.userNotes || '' },
+            majorCols: DEVICES[d0].majorCols, rowHeight: ROW_H, gap: GAP,
+            userNotes: model.meta.userNotes || '' },
     screens: model.screens.map(s => {
       const d = screenDevice(s);
       return {
         id: s.id, name: s.name, note: s.note, device: d, cols: DEVICES[d].cols,
+        majorCols: DEVICES[d].majorCols,
         blocks: s.blocks.map(b => ({ id: b.id, type: b.type, label: b.label,
           note: b.note, x: b.x, y: b.y, w: b.w, h: b.h })),
       };
@@ -1056,7 +1132,7 @@ $('#exportBtn').onclick = () => {
 $('#importBtn').onclick = () => {
   dialog(t('importTitle'), `
     <div class="tip">${t('importTip')}</div>
-    <textarea id="ioText" placeholder='{"version":1,"canvasId":"...","screens":[...]}'></textarea>
+    <textarea id="ioText" placeholder='{"version":2,"canvasId":"...","screens":[...]}'></textarea>
     <input type="file" id="ioFile" accept=".json,application/json" style="padding:6px">`,
     `<button id="ioLoad">${esc(t('load'))}</button>
      <button class="primary" id="ioFileBtn">${esc(t('chooseFile'))}</button>`);

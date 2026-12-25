@@ -9,10 +9,10 @@ const mkSeed = (lang, id) => {
   const meta = { title: 'seeded', device: 'desktop', rowHeight: 32, gap: 6, userNotes: '' };
   if (lang) meta.lang = lang;
   return {
-    version: 1, canvasId: id, meta,
+    version: 2, canvasId: id, meta,
     screens: [{
       id: 's1', name: 'S1', note: '', device: 'desktop',
-      blocks: [{ id: 'b1', type: 'empty', label: 'E', x: 0, y: 0, w: 6, h: 6 }],
+      blocks: [{ id: 'b1', type: 'empty', label: 'E', x: 0, y: 0, w: 12, h: 6 }],
     }],
   };
 };
@@ -38,9 +38,10 @@ const body = (want, navLang) => `
      document.querySelector('#paletteItems .pgroup').textContent);
   ok('palette type name', document.querySelector('#paletteItems .pitem b').textContent === E.types.navbar);
   ok('palette size badge is language-independent',
-     document.querySelector('#paletteItems .pitem span').textContent === '12×2');
-  ok('device segment label', document.querySelector('#deviceSeg button[data-d="mobile"]').textContent === E.device.mobile);
-  ok('device segment tooltip', document.querySelector('#deviceSeg button[data-d="mobile"]').title === E.deviceTitle);
+     document.querySelector('#paletteItems .pitem span').textContent === '24×2');
+  ok('Android device label', document.querySelector('#deviceSeg button[data-d="android"]').textContent === E.device.android);
+  ok('iPhone device label', document.querySelector('#deviceSeg button[data-d="ios"]').textContent === E.device.ios);
+  ok('device segment tooltip', document.querySelector('#deviceSeg button[data-d="ios"]').title === E.deviceTitle);
   var insp = document.querySelector('#inspector').textContent;
   ok('inspector heading', insp.indexOf(E.props) >= 0);
   ok('inspector empty-state text', insp.indexOf(E.noSelection) >= 0);

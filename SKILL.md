@@ -4,7 +4,7 @@ description: 'Before writing any system-UI code, hand the user a draggable wiref
 license: MIT
 metadata:
   author: mrkery-doccom
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # UI Canvas
@@ -35,7 +35,7 @@ In one sentence: **the more screens there are and the less clearly the user can 
 - **Inspect an existing product before inventing its screens.** Routes, models, permissions, navigation, components, tokens, and existing copy are stronger evidence than a generic pattern. Preserve real workflows and labels; do not replace them with demo content.
 - Read `references/schema.md` first; that is where the block type catalog and the coordinate reading strategies live.
 - Extract the screen list from what the user said, 4–9 blocks per screen. Fewer than 3 blocks means you were lazy; more than 12 means you are making decisions on the user's behalf.
-- **Pick the right device for each screen** (`screens[].device`). Device is per-screen: roles that are out in the field — inspectors, couriers, sales — get phone screens; roles that manage, configure, and watch dashboards get desktop. Mixing within one system is the norm, so do not set every screen to `desktop`.
+- **Pick the right device for each screen** (`screens[].device`: `desktop`, `tablet`, `android`, or `ios`). Device is per-screen: field roles such as inspectors, couriers, and sales usually get Android or iPhone screens; roles that manage, configure, and watch dashboards get desktop. Choose the phone platform deliberately when the product or audience calls for it. Mixing within one system is the norm, so do not set every screen to `desktop`.
 - Give each block the area its real content volume deserves. A page that needs a table gets a table 8 rows tall, not 3 — density is part of the design, and half the value of the canvas is right here.
 - **`note` holds declarative assumptions, not questions.** "Defaults to order time descending, amount right-aligned" is something the user can change into what they want at a glance; "How would you like it sorted?" turns `note` into a to-do list and forces the user to answer you item by item. You are here to put their thinking down on paper, not to send them a questionnaire.
 - If you are not even sure which screens there are, **ask only blocking questions before drawing**. Ask one at a time, attach your recommended default and why, and stop at two or three: who uses it, when do they open the product, and what outcome matters most. Never ask in prose what the canvas can settle faster visually.
@@ -111,7 +111,7 @@ These **may not be decided silently**; they must appear in the contract's "defau
 - Motion and transitions
 - Microcopy (does the button say "Save" or "Submit changes")
 - What loading / empty / error / no-permission / over-limit actually look like
-- Responsive breakpoint behavior (the canvas only has the three approximations desktop/tablet/mobile)
+- Responsive breakpoint behavior (the canvas only approximates desktop, tablet, Android phone, and iPhone)
 - Tech stack, component library, whether an existing design system is in place
 - Accessibility target, including keyboard, focus, labels, reduced motion, and non-color status cues
 - Internationalization, time zone, and currency formats
@@ -120,7 +120,7 @@ These **may not be decided silently**; they must appear in the contract's "defau
 ## Step 4: Write the code against the contract
 
 - **One block = one component.** The coordinates are layout intent; the `note` is a hard constraint.
-- Map the layout onto a 12-column grid. `references/schema.md` has three legal reading strategies; pick the one that matches your tech stack.
+- Map the fine-grid layout onto the target device: 24 tracks for desktop, 16 for tablet, and 8 for Android or iPhone, with a stronger guide every two tracks for the major columns. `references/schema.md` has three legal reading strategies; pick the one that matches your tech stack.
 - Implement the deduplicated component inventory first, then assemble the pages.
 - Reuse the existing design system, tokens, components, and interaction conventions first. Do not introduce a second visual language beside an established one.
 - Build the required loading, empty, error, no-permission, and over-limit states together with the happy path. Do not leave them as follow-up work.

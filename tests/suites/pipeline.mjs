@@ -14,13 +14,14 @@ import { probe } from '../lib/canvas.mjs';
 const FIXTURE = {
   version: 1,
   // deliberately no canvasId: exercises the content-fingerprint path
-  meta: { title: 'Pipeline fixture', device: 'desktop', lang: 'en', rowHeight: 32, gap: 6, userNotes: '' },
+  meta: { title: 'Pipeline fixture', device: 'desktop', lang: 'en', cols: 24, majorCols: 12,
+          rowHeight: 32, gap: 6, userNotes: '' },
   screens: [
     {
       id: 's1', name: 'Desk', note: '', device: 'desktop',
       blocks: [
         { id: 'b1', type: 'navbar', label: 'Nav', x: 0, y: 0, w: 12, h: 2 },
-        // x + w = 14 on a 12-column screen: the script must pull this back in
+        // x + w = 14 on a legacy 12-major-column screen: migrate, then pull it back in
         { id: 'b2', type: 'table', label: 'Overflowing', x: 4, y: 2, w: 10, h: 6 },
       ],
     },
@@ -58,14 +59,15 @@ function runCli(scriptPath, args, cwd) {
 const loadedBody = `
   ok('two screens loaded from the generated file', model.screens.length === 2, model.screens.length);
   ok('screen 1 device', screenDevice(model.screens[0]) === 'desktop', screenDevice(model.screens[0]));
-  ok('screen 2 device', screenDevice(model.screens[1]) === 'mobile', screenDevice(model.screens[1]));
-  ok('screen 2 has 4 columns', DEVICES[screenDevice(model.screens[1])].cols === 4);
+  ok('legacy mobile migrates to Android', screenDevice(model.screens[1]) === 'android', screenDevice(model.screens[1]));
+  ok('screen 2 has 8 fine columns', DEVICES[screenDevice(model.screens[1])].cols === 8);
+  ok('screen 2 has 4 major columns', DEVICES[screenDevice(model.screens[1])].majorCols === 4);
 
   var over = model.screens[0].blocks[1];
-  ok('the CLI pulled the overflowing block back inside the grid', over.x + over.w <= 12,
+  ok('the CLI pulled the overflowing block back inside the grid', over.x + over.w <= 24,
      'x=' + over.x + ' w=' + over.w);
-  ok('the CLI kept the block width it could', over.w === 10, over.w);
-  ok('unaffected blocks are untouched', model.screens[0].blocks[0].w === 12, model.screens[0].blocks[0].w);
+  ok('the CLI kept the migrated block width it could', over.w === 20, over.w);
+  ok('unaffected blocks are untouched', model.screens[0].blocks[0].w === 24, model.screens[0].blocks[0].w);
 
   ok('a seed without an id gets a stable fingerprint', /^c[0-9a-z]+$/.test(model.canvasId), model.canvasId);
   ok('labels survived the CLI', model.screens[0].blocks[1].label === 'Overflowing',
@@ -118,7 +120,7 @@ export default {
                  ${JSON.stringify(good.stdout.slice(0, 120))});
               ok('CLI listed both devices',
                  ${JSON.stringify(good.stdout)}.indexOf('desktop') >= 0 &&
-                 ${JSON.stringify(good.stdout)}.indexOf('mobile') >= 0);
+                 ${JSON.stringify(good.stdout)}.indexOf('android') >= 0);
               ok('generated file exists and is substantial',
                  ${fs.existsSync(generatedFile)} && ${fs.statSync(generatedFile).size} > 20000,
                  ${fs.existsSync(generatedFile) ? fs.statSync(generatedFile).size : 0});
