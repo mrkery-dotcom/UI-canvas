@@ -149,7 +149,7 @@ for (const name of suites) {
       console.log('  XX  ' + c.desc + '  ' + passed + '/' + results.length);
       for (const b of bad) {
         console.log('        x ' + b.t + (b.d ? '  ->  ' + b.d : ''));
-        failures.push(suite.name + ' / ' + c.desc + ' / ' + b.t);
+        failures.push(suite.name + ' / ' + c.desc + ' / ' + b.t + (b.d ? ' -> ' + b.d : ''));
       }
     } else if (!quiet) {
       console.log('  OK  ' + c.desc + '  ' + passed + '/' + results.length);

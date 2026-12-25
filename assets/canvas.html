@@ -554,7 +554,7 @@ let model = null;
 let cur = 0;            // current screen index
 let selId = null;
 let history = [];
-let M = { cols: 24, colW: 42 };
+let M = { cols: 24, colW: 42, innerW: 1000 };
 
 const $ = (s) => document.querySelector(s);
 const frame = $('#frame');
@@ -689,6 +689,7 @@ function measure() {
   const css = getComputedStyle(frame);
   const borderX = (parseFloat(css.borderLeftWidth) || 0) + (parseFloat(css.borderRightWidth) || 0);
   const w = Math.max(1, frame.getBoundingClientRect().width - borderX);
+  M.innerW = w;
   M.colW = (w - (M.cols - 1) * GAP) / M.cols;
   frame.style.setProperty('--colW', M.colW + 'px');
   frame.style.setProperty('--fineStep', (M.colW + GAP) + 'px');
@@ -786,9 +787,12 @@ function renderFrame() {
   $('#screenNote').value = screen().note;
 }
 function place(el, b) {
-  el.style.left = px.left(b.x) + 'px';
+  const left = px.left(b.x);
+  const idealW = px.width(b.w);
+  const width = b.x + b.w >= cols() ? Math.min(idealW, Math.max(0, M.innerW - left)) : idealW;
+  el.style.left = left + 'px';
   el.style.top = px.top(b.y) + 'px';
-  el.style.width = Math.max(24, px.width(b.w)) + 'px';
+  el.style.width = Math.max(24, width) + 'px';
   el.style.height = Math.max(20, px.height(b.h)) + 'px';
 }
 function layout() {
@@ -1215,7 +1219,10 @@ function boot() {
   if (!model.screens.length) starterModel();
   selId = null;
   render();
-  requestAnimationFrame(() => { measure(); renderFrame(); });
+  // Lay out immediately so headless clients and slow frames never probe default
+  // geometry, then measure once more after the first frame for final subpixels.
+  layout();
+  requestAnimationFrame(() => layout());
 }
 new ResizeObserver(() => layout()).observe(frameWrap);
 boot();
