@@ -126,9 +126,9 @@ check('README.md documents the browser suite', /node tests\/run\.mjs/.test(readm
 check('README.md documents the lint suite', /node tests\/lint\.mjs/.test(readme));
 check('README.md links tests/README.md', /tests\/README\.md/.test(readme));
 check('README documents the Agent Skills installer',
-  /npx skills add mrkery-dotcom\/mrkery/.test(readme));
+  /npx skills add mrkery-dotcom\/UI-canvas/.test(readme));
 check('README documents the Codex plugin marketplace',
-  /codex plugin marketplace add mrkery-dotcom\/mrkery/.test(readme));
+  /codex plugin marketplace add mrkery-dotcom\/UI-canvas/.test(readme));
 check('README.md names the license', /^## License$/m.test(readme) && /MIT/.test(readme));
 check('README.md states limitations', /^## Limitations/m.test(readme));
 // The README reports a real benchmark now, so the rule is no longer "do not claim to
@@ -185,6 +185,10 @@ const codexPlugin = JSON.parse(read('.codex-plugin/plugin.json'));
 check('Codex plugin manifest points at the root skill',
   codexPlugin.name === 'ui-canvas' && codexPlugin.version === pkg.version
     && codexPlugin.skills === './' && fs.existsSync(path.join(ROOT, 'SKILL.md')));
+check('distribution metadata uses the canonical repository',
+  [readme, codexPlugin.homepage, codexPlugin.repository]
+    .every((s) => !String(s).includes('mrkery-dotcom/mrkery'))
+    && codexPlugin.repository === 'https://github.com/mrkery-dotcom/UI-canvas');
 const marketplace = JSON.parse(read('.agents/plugins/marketplace.json'));
 const listedPlugin = (marketplace.plugins || []).find((p) => p.name === 'ui-canvas');
 check('Codex marketplace exposes ui-canvas',

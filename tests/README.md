@@ -5,7 +5,7 @@ browser. Nothing is mocked — the probes dispatch genuine `PointerEvent`s and
 `KeyboardEvent`s at the shipped handlers, then read the resulting model back out
 and compare it against the exported JSON contract.
 
-A separate `lint.mjs` adds 84 file-level checks that need no browser at all.
+A separate `lint.mjs` adds 85 file-level checks that need no browser at all.
 
 ```bash
 node tests/run.mjs                      # everything

@@ -1,6 +1,6 @@
 # UI Canvas
 
-![test](https://github.com/mrkery-dotcom/mrkery/actions/workflows/test.yml/badge.svg)
+![test](https://github.com/mrkery-dotcom/UI-canvas/actions/workflows/test.yml/badge.svg)
 
 **Before the AI writes your interface, it hands you a canvas. You drag the boxes. Then it writes the code.**
 
@@ -76,14 +76,14 @@ your one-sentence brief
 Install as a Codex plugin:
 
 ```bash
-codex plugin marketplace add mrkery-dotcom/mrkery
+codex plugin marketplace add mrkery-dotcom/UI-canvas
 codex plugin add ui-canvas@ui-canvas
 ```
 
 Or use the open Agent Skills CLI for Codex, Claude Code, Cursor, and other compatible clients:
 
 ```bash
-npx skills add mrkery-dotcom/mrkery -g
+npx skills add mrkery-dotcom/UI-canvas -g
 ```
 
 For manual installation, put this directory wherever your agent looks for skills:
@@ -97,10 +97,10 @@ For manual installation, put this directory wherever your agent looks for skills
 
 ```bash
 # Codex, manual clone
-git clone https://github.com/mrkery-dotcom/mrkery.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
+git clone https://github.com/mrkery-dotcom/UI-canvas.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
 
 # DSH, manual clone
-git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
+git clone https://github.com/mrkery-dotcom/UI-canvas.git ~/.agents/skills/ui-canvas
 ```
 
 The skill itself only relies on the `name` + `description` frontmatter fields, so it works with any harness that reads them. The browser canvas needs no installation of any kind; the seed-injection script needs Node 18+ (and there is a documented no-Node fallback).
@@ -128,7 +128,7 @@ color and theming · typography and type scale · motion · microcopy · loading
 ## Tests
 
 ```bash
-node tests/lint.mjs     # 84 repo hygiene checks, no browser needed
+node tests/lint.mjs     # 85 repo hygiene checks, no browser needed
 node tests/run.mjs      # 396 assertions in a headless browser
 ```
 
@@ -233,24 +233,24 @@ AI 写界面最贵的部分不是写代码，是**猜错**。
 作为 Codex 插件安装：
 
 ```bash
-codex plugin marketplace add mrkery-dotcom/mrkery
+codex plugin marketplace add mrkery-dotcom/UI-canvas
 codex plugin add ui-canvas@ui-canvas
 ```
 
 也可以使用开放的 Agent Skills CLI，为 Codex、Claude Code、Cursor 等兼容客户端安装：
 
 ```bash
-npx skills add mrkery-dotcom/mrkery -g
+npx skills add mrkery-dotcom/UI-canvas -g
 ```
 
 手动安装时，把仓库克隆到你的 agent 读取 skill 的目录：
 
 ```bash
 # Codex 手动克隆
-git clone https://github.com/mrkery-dotcom/mrkery.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
+git clone https://github.com/mrkery-dotcom/UI-canvas.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
 
 # DSH 手动克隆
-git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
+git clone https://github.com/mrkery-dotcom/UI-canvas.git ~/.agents/skills/ui-canvas
 ```
 
 Claude Code 用 `~/.claude/skills/ui-canvas/`。skill 只依赖 `name` + `description` 两个 frontmatter 字段，任何读它们的 harness 都能用。
