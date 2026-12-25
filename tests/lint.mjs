@@ -52,9 +52,12 @@ const skill = read('SKILL.md');
 const fm = parseFrontmatter(skill);
 check('SKILL.md has frontmatter', !!fm);
 if (fm) {
-  check('frontmatter declares exactly name + description',
-    JSON.stringify(Object.keys(fm.data).sort()) === '["description","name"]',
-    Object.keys(fm.data).join(','));
+  const fmKeys = Object.keys(fm.data).sort();
+  check('frontmatter declares required name + description',
+    fmKeys.includes('name') && fmKeys.includes('description'), fmKeys.join(','));
+  check('frontmatter uses only declared Agent Skills fields',
+    fmKeys.every((k) => ['description', 'license', 'metadata', 'name'].includes(k)),
+    fmKeys.join(','));
   check('name is ui-canvas', fm.data.name === 'ui-canvas', fm.data.name);
   const d = fm.data.description || '';
   check('description is one line', !/\n/.test(d));
@@ -71,8 +74,9 @@ if (fm) {
     const mod = await import('yaml').catch(() => null);
     if (mod) {
       const parsed = (mod.parse || (mod.default && mod.default.parse))(fm.raw);
-      strictOk = JSON.stringify(Object.keys(parsed).sort()) === '["description","name"]'
-        && parsed.name === 'ui-canvas' && typeof parsed.description === 'string';
+      strictOk = ['description', 'license', 'metadata', 'name'].every((k) => k in parsed)
+        && parsed.name === 'ui-canvas' && typeof parsed.description === 'string'
+        && parsed.license === 'MIT' && typeof parsed.metadata === 'object';
       strict = strictOk ? 'strict parse agrees' : 'strict parse disagrees: ' + Object.keys(parsed).join(',');
     }
   } catch (e) { strict = 'strict parse error: ' + e.message; strictOk = false; }
@@ -80,9 +84,9 @@ if (fm) {
 }
 
 /* ------------------------------------------------------------- residual Chinese */
-// Chinese is only legitimate in exactly two places: the canvas language table, and
-// the Chinese trigger phrases in the skill description (so the skill fires when a
-// user talks in Chinese). Everywhere else it means a translation was missed.
+// Chinese is legitimate in the canvas language table, the Chinese trigger phrases
+// in the skill description, and one realistic routing prompt in eval/trigger-queries.json.
+// Everywhere else it means a translation was missed.
 const ENGLISH_ONLY = [
   'references/schema.md',
   'scripts/make-canvas.mjs',
@@ -121,6 +125,10 @@ check('README.md links the two languages', /\[中文\]\(#中文说明\)/.test(re
 check('README.md documents the browser suite', /node tests\/run\.mjs/.test(readme));
 check('README.md documents the lint suite', /node tests\/lint\.mjs/.test(readme));
 check('README.md links tests/README.md', /tests\/README\.md/.test(readme));
+check('README documents the Agent Skills installer',
+  /npx skills add mrkery-dotcom\/mrkery/.test(readme));
+check('README documents the Codex plugin marketplace',
+  /codex plugin marketplace add mrkery-dotcom\/mrkery/.test(readme));
 check('README.md names the license', /^## License$/m.test(readme) && /MIT/.test(readme));
 check('README.md states limitations', /^## Limitations/m.test(readme));
 // The README reports a real benchmark now, so the rule is no longer "do not claim to
@@ -146,7 +154,13 @@ const orphanImages = onDisk.filter(f => !referenced.some(r => r.endsWith(f)));
 check('no orphan images in docs/', orphanImages.length === 0, orphanImages.join(',') || 'none');
 
 /* ------------------------------------------------------------------- JSON files */
-for (const f of ['examples/seed-shop-admin.json', 'package.json']) {
+for (const f of [
+  'examples/seed-shop-admin.json',
+  'package.json',
+  '.codex-plugin/plugin.json',
+  '.agents/plugins/marketplace.json',
+  'eval/trigger-queries.json',
+]) {
   let ok = true, detail = 'parses';
   try { JSON.parse(read(f)); } catch (e) { ok = false; detail = e.message; }
   check(f + ' is valid JSON', ok, detail);
@@ -156,12 +170,38 @@ for (const f of ['examples/seed-shop-admin.json', 'package.json']) {
 // Zero dependencies is a selling point, and one `npm i` sneaking in would quietly
 // destroy it. The suite needs nothing installed, so this is worth pinning down.
 const pkg = JSON.parse(read('package.json'));
+const skillVersion = (fm && (fm.data.metadata || '').match(/^\s*version:\s*["']?([^"'\r\n]+)/m) || [])[1];
+check('package version matches SKILL metadata',
+  String(skillVersion || '').trim() === pkg.version, skillVersion || 'missing');
 check('package.json declares no dependencies',
   Object.keys(pkg.dependencies || {}).length === 0, JSON.stringify(pkg.dependencies || {}));
 check('package.json declares no devDependencies',
   Object.keys(pkg.devDependencies || {}).length === 0, JSON.stringify(pkg.devDependencies || {}));
 check('npm test runs both suites',
   /lint\.mjs/.test(pkg.scripts.test) && /run\.mjs/.test(pkg.scripts.test), pkg.scripts.test);
+
+/* -------------------------------------------------------------- distribution */
+const codexPlugin = JSON.parse(read('.codex-plugin/plugin.json'));
+check('Codex plugin manifest points at the root skill',
+  codexPlugin.name === 'ui-canvas' && codexPlugin.version === pkg.version
+    && codexPlugin.skills === './' && fs.existsSync(path.join(ROOT, 'SKILL.md')));
+const marketplace = JSON.parse(read('.agents/plugins/marketplace.json'));
+const listedPlugin = (marketplace.plugins || []).find((p) => p.name === 'ui-canvas');
+check('Codex marketplace exposes ui-canvas',
+  marketplace.name === 'ui-canvas' && !!listedPlugin
+    && listedPlugin.version === pkg.version && listedPlugin.source?.path === './');
+const openaiYaml = read('agents/openai.yaml');
+check('agents/openai.yaml matches the skill interface',
+  /display_name: "UI Canvas"/.test(openaiYaml)
+    && /default_prompt: ".*\$ui-canvas.*"/.test(openaiYaml)
+    && /allow_implicit_invocation: true/.test(openaiYaml));
+const triggerQueries = JSON.parse(read('eval/trigger-queries.json'));
+const shouldTrigger = triggerQueries.filter((q) => q.should_trigger === true);
+const shouldNotTrigger = triggerQueries.filter((q) => q.should_trigger === false);
+check('trigger-routing set has balanced, explicit labels',
+  shouldTrigger.length === 10 && shouldNotTrigger.length === 10
+    && triggerQueries.every((q) => typeof q.query === 'string' && q.query.trim().length > 0),
+  shouldTrigger.length + ' positive / ' + shouldNotTrigger.length + ' negative');
 
 /* ------------------------------------------------------------------------- CI */
 // A test suite nobody else can run is a claim, not evidence. The workflow is what

@@ -17,6 +17,20 @@ It does **not** measure:
 - Whether the agent's seed wireframe is *good* (needs a human eye)
 - Token or wall-clock cost of the human round-trip
 
+## Trigger-routing queries
+
+`trigger-queries.json` is a separate, unfilled evaluation set for the skill's
+description. It contains ten prompts that should activate `ui-canvas` and ten
+near-miss prompts that should not. It is not a claim that those rates have already
+been measured.
+
+Use it to test automatic skill selection with a real agent: run each prompt against
+a baseline without the skill and again with the skill installed, then record whether
+the client loaded `ui-canvas`. Positive prompts should load it; near-miss negatives
+should stay with a more specific skill or ordinary coding work. Because model routing
+is nondeterministic, repeat each prompt and report trigger rates rather than a single
+pass or fail.
+
 ## Method
 
 The brief in `brief.md` is given to several runs with different levels of help, and
@@ -68,6 +82,7 @@ noting for anyone re-running this: ask the runs what they read.
 |---|---|
 | `brief.md` | The task given to every run, verbatim |
 | `rubric.md` | The blind grading rubric |
+| `trigger-queries.json` | Should-trigger and near-miss prompts for testing automatic routing |
 | `run-a/`, `run-b/`, `run-d/` | The graded deliverables |
 | `run-c/` | Kept for the record, excluded from grading |
 | `results.md` | Scores, the unblinding, and what the numbers do and do not support |

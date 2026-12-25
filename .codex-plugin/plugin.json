@@ -1,0 +1,36 @@
+{
+  "name": "ui-canvas",
+  "version": "1.1.0",
+  "description": "Turn system UI requirements into a draggable wireframe contract before code is written.",
+  "author": {
+    "name": "mrkery-dotcom",
+    "url": "https://github.com/mrkery-dotcom"
+  },
+  "homepage": "https://github.com/mrkery-dotcom/mrkery",
+  "repository": "https://github.com/mrkery-dotcom/mrkery",
+  "license": "MIT",
+  "keywords": [
+    "agent-skill",
+    "wireframe",
+    "ui",
+    "design-contract",
+    "codex"
+  ],
+  "skills": "./",
+  "interface": {
+    "displayName": "UI Canvas",
+    "shortDescription": "Agree on system UI layout before writing code",
+    "longDescription": "Turns multi-screen system requirements into a draggable, locally saved wireframe; converts the exported layout into a reviewed UI contract, then verifies implementation against the user's notes.",
+    "developerName": "mrkery-dotcom",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Turn this system request into a draggable wireframe contract with $ui-canvas before writing UI code.",
+      "Help me settle the screens and layout for this system using $ui-canvas."
+    ]
+  }
+}

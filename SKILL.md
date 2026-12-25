@@ -1,6 +1,10 @@
 ---
 name: ui-canvas
 description: 'Before writing any system-UI code, hand the user a draggable wireframe canvas so screens, layout, and content become a contract you both signed off on — then write the code. Use it whenever the user wants to build, rebuild, or imitate an interface: admin panels, consoles, dashboards, internal tools, multi-screen apps, role/permission systems, form flows, list-detail pages, mobile screens — or says "build me a system", "set up the frontend", "just make it look however", "show me what it''ll look like first". 后台管理系统、控制台、数据看板、多屏应用、权限系统、表单流程、"帮我做个系统"、"先把前端搭起来"、"界面你看着办"、"先给我看看长什么样". Fire even if the user never says "wireframe" or "prototype". Skip for: styling tweaks to one component, visual polish on an existing page, backend-only or non-UI work, or a layout the user already spelled out block by block.'
+license: MIT
+metadata:
+  author: mrkery-doccom
+  version: "1.1.0"
 ---
 
 # UI Canvas
@@ -28,15 +32,17 @@ In one sentence: **the more screens there are and the less clearly the user can 
 
 **Do not hand the user a blank canvas.** A blank canvas is a procrastination machine — most people cannot draw a good layout, and they will stare at an empty box for ten minutes and then give up. Your job is to draw a first draft that they **can edit**.
 
+- **Inspect an existing product before inventing its screens.** Routes, models, permissions, navigation, components, tokens, and existing copy are stronger evidence than a generic pattern. Preserve real workflows and labels; do not replace them with demo content.
 - Read `references/schema.md` first; that is where the block type catalog and the coordinate reading strategies live.
 - Extract the screen list from what the user said, 4–9 blocks per screen. Fewer than 3 blocks means you were lazy; more than 12 means you are making decisions on the user's behalf.
 - **Pick the right device for each screen** (`screens[].device`). Device is per-screen: roles that are out in the field — inspectors, couriers, sales — get phone screens; roles that manage, configure, and watch dashboards get desktop. Mixing within one system is the norm, so do not set every screen to `desktop`.
 - Give each block the area its real content volume deserves. A page that needs a table gets a table 8 rows tall, not 3 — density is part of the design, and half the value of the canvas is right here.
 - **`note` holds declarative assumptions, not questions.** "Defaults to order time descending, amount right-aligned" is something the user can change into what they want at a glance; "How would you like it sorted?" turns `note` into a to-do list and forces the user to answer you item by item. You are here to put their thinking down on paper, not to send them a questionnaire.
-- If you are not even sure which screens there are, **ask 2–3 questions before drawing**: who uses it, when do they open this page, and what is the one thing that matters most. A wireframe forced out of insufficient information is fiction; the user will tear it up and start over, which is worse than not drawing at all.
+- If you are not even sure which screens there are, **ask only blocking questions before drawing**. Ask one at a time, attach your recommended default and why, and stop at two or three: who uses it, when do they open the product, and what outcome matters most. Never ask in prose what the canvas can settle faster visually.
+- **Use evidence for the visual direction on net-new products.** Inspect two or three relevant reference screens from the product team or a trusted catalogue. Record decisions about hierarchy, density, navigation, controls, responsive behavior, and interactions to avoid. Borrow the reasoning, never another product's branding, proprietary copy, or exact layout.
 - For the feel of it, look at `examples/seed-shop-admin.json`.
 
-Write the seed out as a JSON file (for example `.ui-canvas/seed.json`). Do not try to edit `assets/canvas.html` — it is 45KB, and reading it into context and rewriting it is both expensive and error-prone.
+Write the seed out as a JSON file (for example `.ui-canvas/seed.json`). Do not try to edit `assets/canvas.html` — it is a large generated template, and rewriting it by hand is expensive and error-prone.
 
 ## Step 2: Generate and open the canvas
 
@@ -58,7 +64,13 @@ After the user pastes the JSON back, **do not immediately start writing code**. 
 
 ```markdown
 ## Screen map
-| Screen | Who comes here, and when | What they need to accomplish |
+| Screen | Who comes here, and when | Primary action | What they need to accomplish |
+
+## Evidence and system constraints
+- Existing routes, data, roles, permissions, components, tokens, and copy that must be preserved
+- Existing design system or component library, and where it is configured
+- Reference screens inspected, which structural decisions were borrowed, and which patterns to reject
+- Accessibility target and known i18n, timezone, currency, or locale constraints
 
 ## Layout contract
 ### <screen name>
@@ -88,6 +100,8 @@ are the ones a reader can point at and reject.
 
 The difference between writing them down and assuming them silently is everything: in the first case the user spends 10 seconds vetoing one item; in the second, the user discovers it is wrong after you have written 2000 lines of code.
 
+When the work spans multiple turns or contributors, save the agreed contract under `.ui-canvas/contract.md`. Update that file whenever the user re-exports the canvas; the exported canvas and the contract must not drift apart.
+
 ## What the canvas cannot express
 
 These **may not be decided silently**; they must appear in the contract's "defaults" or "to confirm" section:
@@ -99,15 +113,28 @@ These **may not be decided silently**; they must appear in the contract's "defau
 - What loading / empty / error / no-permission / over-limit actually look like
 - Responsive breakpoint behavior (the canvas only has the three approximations desktop/tablet/mobile)
 - Tech stack, component library, whether an existing design system is in place
-- Accessibility requirements, internationalization, time zone and currency formats
+- Accessibility target, including keyboard, focus, labels, reduced motion, and non-color status cues
+- Internationalization, time zone, and currency formats
 - Pagination, virtual scrolling, data volume ceilings
 
-## Step 4: Write the code according to the contract
+## Step 4: Write the code against the contract
 
 - **One block = one component.** The coordinates are layout intent; the `note` is a hard constraint.
 - Map the layout onto a 12-column grid. `references/schema.md` has three legal reading strategies; pick the one that matches your tech stack.
 - Implement the deduplicated component inventory first, then assemble the pages.
-- **Finally, go through the notes block by block**: every constraint the user wrote has to be traceable to a landing spot in the code. This is an acceptance checklist handed to you for free — do not waste it.
+- Reuse the existing design system, tokens, components, and interaction conventions first. Do not introduce a second visual language beside an established one.
+- Build the required loading, empty, error, no-permission, and over-limit states together with the happy path. Do not leave them as follow-up work.
+- Keep invented behavior visibly separable from the signed contract. Put proposals in the contract's defaults or a short "proposed additions" list so the user can veto them.
+
+## Step 5: Verify, trace, and hand off
+
+**Do not call the work finished after the happy path compiles.** Close the contract loop:
+
+- Run the project's existing test, type-check, lint, and build commands. Use what the repository already provides; do not install a new framework just for verification.
+- Inspect every implemented screen at its target device size and at each responsive breakpoint named in the contract. Check wrapping, clipping, horizontal overflow, focus visibility, touch targets, and dense data such as long labels and large tables.
+- Exercise the states named for each interactive block, plus the most consequential permission and failure cases. Report any state you could not verify.
+- **Go through the user's notes block by block.** Every constraint must map to a concrete component, style, behavior, or test. Record a trace in `.ui-canvas/traceability.md` for multi-turn work, or in the final response for a small change.
+- In the handoff, state what was built, the checks that ran and their results, what remains unverified, and which additions are deletable or deliberately not built. Never turn an unconfirmed proposal into an acceptance criterion.
 
 ## When the user wants a second round of changes
 
@@ -118,12 +145,13 @@ The canvas in the user's hands auto-saves a draft, so **have them edit the origi
 You may be working standalone, with no other design skill to catch you. Hold these lines while writing code, or you will produce the classic AI template face:
 
 - **Use real content volume, not Lorem ipsum.** An empty-shell interface hides layout problems.
-- **One accent color.** Not three. A neutral scale plus one brand color covers 95% of system UI.
+- **Use the product's real design system first.** If none exists, start with a neutral scale plus one brand accent, not several competing colors.
 - **A 4–6 step font-size scale, spacing in multiples of 4/8.** Off-the-cuff 13px/17px makes an interface look dirty.
-- **Every clickable element needs hover, focus, and disabled.** The focus state is the floor for keyboard usability.
+- **Every interactive control needs a visible focus state, semantic role, accessible name, and hover or pressed feedback.** Include disabled treatment when the control can become unavailable.
 - **Empty, loading, and error states are mandatory.** Implementing only the "has data" case is the most common half-finished job.
 - **Table numbers right-aligned, with tabular figures** (`font-variant-numeric: tabular-nums`).
-- **Body text contrast ≥ 4.5:1**; do not write in light gray.
+- **Body text contrast ≥ 4.5:1**; do not write in light gray, and never use color as the only carrier of status or error.
+- **Keyboard and assistive technology are part of the baseline.** Follow the platform or ARIA authoring pattern for menus, dialogs, tabs, comboboxes, and focus return; honor reduced-motion preferences.
 - **Do not** do a centered big headline + three cards + a purple gradient. System UI does not need that.
 - **Mark your own inventions as deletable.** Anything you added that the user never asked for is a proposal, not a requirement. Say so where you added it ("deletable if the clinic takes no walk-ins"), and keep one explicit list of what you deliberately did *not* build. The failure mode is escalating your own guess into an acceptance criterion, at which point the user has to argue you out of it — and they will not, because it looks like it was decided on purpose.
 - If a design system already exists (Ant Design, shadcn, Carbon, Material), use it — do not hand-roll colors and corner radii.

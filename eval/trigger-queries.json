@@ -1,0 +1,82 @@
+[
+  {
+    "query": "We need an order management system for store managers and warehouse staff, with desktop dashboards and a phone picking screen.",
+    "should_trigger": true
+  },
+  {
+    "query": "Build the admin console from scratch; the roles are support agent and shift supervisor.",
+    "should_trigger": true
+  },
+  {
+    "query": "Set up the frontend for a clinic appointment system used by reception, doctors, and administrators.",
+    "should_trigger": true
+  },
+  {
+    "query": "I have a rough idea for a SaaS internal tool. Choose the screens for me and show me the layout first.",
+    "should_trigger": true
+  },
+  {
+    "query": "先给我看看这个后台管理系统长什么样，管理员和一线员工看到的内容应该不一样。",
+    "should_trigger": true
+  },
+  {
+    "query": "Rebuild the billing portal UI from these roles and workflows; the current screen list is too confusing.",
+    "should_trigger": true
+  },
+  {
+    "query": "Create a multi-screen dashboard for the operations team and a simple phone flow for delivery drivers.",
+    "should_trigger": true
+  },
+  {
+    "query": "Just make it look however you think works. I do not know which pages or roles this system needs yet.",
+    "should_trigger": true
+  },
+  {
+    "query": "Show me the permission differences between cashier, manager, and auditor before you write the interface.",
+    "should_trigger": true
+  },
+  {
+    "query": "Rebuild our field inspection app: phone checklists for inspectors, desktop review for supervisors, and manager reports.",
+    "should_trigger": true
+  },
+  {
+    "query": "Change the primary button color on our checkout page from black to green.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the tooltip positioning bug in this existing chart component.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review my existing login page for accessibility issues.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write the REST endpoint that creates an order and validates inventory.",
+    "should_trigger": false
+  },
+  {
+    "query": "Polish the spacing and typography inside this existing settings modal.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design a relational database schema for users, roles, and permissions.",
+    "should_trigger": false
+  },
+  {
+    "query": "Build a marketing landing page for my coffee shop with a hero and testimonials.",
+    "should_trigger": false
+  },
+  {
+    "query": "Here is the exact layout for this single form, block by block. Implement it as specified.",
+    "should_trigger": false
+  },
+  {
+    "query": "Add a CSV export button to the existing account settings page.",
+    "should_trigger": false
+  },
+  {
+    "query": "Why is my React dashboard re-rendering every time the filter changes?",
+    "should_trigger": false
+  }
+]

@@ -40,7 +40,11 @@ your one-sentence brief
                                 state matrix, defaults you can veto
         │
         ▼
-   agent writes the code        and then walks your notes one by one as acceptance
+   agent writes the code        against the contract and your notes
+        │
+        ▼
+   agent verifies delivery      project checks, target viewports, required states,
+                                and a note-by-note trace before handoff
 ```
 
 ![The canvas with an agent-seeded wireframe for an order management system](docs/canvas-desktop.png)
@@ -63,9 +67,26 @@ your one-sentence brief
 
 *Screen three of the same seed: the warehouse picking screen, on a 4-column phone grid. Same file, same export, different device per screen.*
 
+**Evidence before defaults.** If the product already exists, the agent inspects its routes, models, permissions, components, and tokens before drawing. For a net-new product, it studies two or three relevant reference screens and records which structural decisions it borrowed and which patterns it rejects. References are evidence, not templates.
+
+**Verification closes the loop.** Delivering the happy path is not the finish line. The agent runs the project's existing checks, inspects target viewports and required states, and traces every note from the canvas to a concrete implementation or test. Anything it could not verify is stated explicitly.
+
 ## Install
 
-A skill is a directory with a `SKILL.md`. Put this one wherever your agent looks for skills:
+Install as a Codex plugin:
+
+```bash
+codex plugin marketplace add mrkery-dotcom/mrkery
+codex plugin add ui-canvas@ui-canvas
+```
+
+Or use the open Agent Skills CLI for Codex, Claude Code, Cursor, and other compatible clients:
+
+```bash
+npx skills add mrkery-dotcom/mrkery -g
+```
+
+For manual installation, put this directory wherever your agent looks for skills:
 
 | Agent | Typical location |
 |---|---|
@@ -75,10 +96,10 @@ A skill is a directory with a `SKILL.md`. Put this one wherever your agent looks
 | Other agents | Whatever location your harness documents |
 
 ```bash
-# Codex
+# Codex, manual clone
 git clone https://github.com/mrkery-dotcom/mrkery.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
 
-# DSH
+# DSH, manual clone
 git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
 ```
 
@@ -107,7 +128,7 @@ color and theming · typography and type scale · motion · microcopy · loading
 ## Tests
 
 ```bash
-node tests/lint.mjs     # 73 repo hygiene checks, no browser needed
+node tests/lint.mjs     # 84 repo hygiene checks, no browser needed
 node tests/run.mjs      # 396 assertions in a headless browser
 ```
 
@@ -192,9 +213,10 @@ AI 写界面最贵的部分不是写代码，是**猜错**。
 3. 你打开画布拖拽：移动、改尺寸、加块、写备注、加屏幕，每块独立选设备（手机/平板/桌面）
 4. 点「导出 JSON」，粘回对话
 5. AI 产出一份**契约**：屏幕地图、布局、跨屏去重的组件清单、状态矩阵，以及一份「我将采用的默认值（你可以否决）」
-6. AI 按契约写代码，最后拿你写的每条备注逐条验收
+6. AI 按契约写代码，同时实现每个交互块对应的加载、空、错误、无权限和超量状态
+7. AI 运行项目已有的检查，检查目标尺寸和关键状态，再把你的每条备注逐条对应到代码或测试；未验证的部分必须明说
 
-### 三个关键设计
+### 五个关键设计
 
 **网格吸附，不是自由绘制。** 所有块吸附到 12 列网格。自由画出来的是一张画；吸附出来的坐标能直接映射成 CSS Grid 或 flex 布局。它是布局谈判工具，不是设计工具。
 
@@ -202,15 +224,32 @@ AI 写界面最贵的部分不是写代码，是**猜错**。
 
 **默认可否决，而不是逐个提问。** 画布表达不了颜色、字体、动效、微文案、空状态。逐个问你会把一次画布往返变成二十轮问答。所以 AI 按专业判断定好每一项、**全部写出来**，你扫一眼否决不对的。
 
+**先看证据，再定默认值。** 如果产品已经存在，AI 会先看现有路由、数据模型、权限、组件和设计令牌，再决定画布；如果是全新产品，则会研究两三个相关参考界面，并记录借用了哪些结构决策、拒绝了哪些模式。参考是证据，不是照抄模板。
+
+**验证闭环。** 写完正常流程不算完成。AI 要运行项目已有的测试、类型检查、lint 和构建，检查目标尺寸与必要状态，并把你在画布上写的每条备注对应到具体实现或测试。无法验证的内容必须明确报告。
+
 ### 安装
 
-把仓库克隆到你的 agent 读取 skill 的目录：
+作为 Codex 插件安装：
 
 ```bash
-# Codex
+codex plugin marketplace add mrkery-dotcom/mrkery
+codex plugin add ui-canvas@ui-canvas
+```
+
+也可以使用开放的 Agent Skills CLI，为 Codex、Claude Code、Cursor 等兼容客户端安装：
+
+```bash
+npx skills add mrkery-dotcom/mrkery -g
+```
+
+手动安装时，把仓库克隆到你的 agent 读取 skill 的目录：
+
+```bash
+# Codex 手动克隆
 git clone https://github.com/mrkery-dotcom/mrkery.git "${CODEX_HOME:-$HOME/.codex}/skills/ui-canvas"
 
-# DSH
+# DSH 手动克隆
 git clone https://github.com/mrkery-dotcom/mrkery.git ~/.agents/skills/ui-canvas
 ```
 

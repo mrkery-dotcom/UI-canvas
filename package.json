@@ -1,6 +1,6 @@
 {
   "name": "ui-canvas-skill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "An agent skill that hands the user a draggable wireframe canvas before any system-UI code gets written.",
